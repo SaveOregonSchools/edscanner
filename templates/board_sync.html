@@ -4,7 +4,7 @@
 
 {% block content %}
   <section class="page-heading">
-    <div><h2>Sync Board Meetings</h2><p class="status-note">Monitoring mode prioritizes new, recent, and incomplete meetings. Backfill is idempotent and resumable.</p></div>
+    <div>{{ heading('transfer', 'Sync Board Meetings') }}<p class="status-note">Monitoring mode prioritizes new, recent, and incomplete meetings. Backfill is idempotent and resumable.</p></div>
     <div class="metric-inline"><span>Working sources</span><strong>{{ preview.working_sources|fmt_int }}</strong></div>
   </section>
   {% include "_board_nav.html" %}
@@ -17,7 +17,7 @@
   </section>
 
   <section class="tool-surface">
-    <form method="post" class="search-form">
+    <form method="post" class="search-form">{{ csrf_field() }}
       <div><label for="states">States</label><select id="states" name="states" multiple size="8">{% for value in options.states %}<option value="{{ value }}" {% if value in selected_states %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
       <div><label for="agency_types">Agency types</label><select id="agency_types" name="agency_types" multiple size="8">{% for value in options.agency_types %}<option value="{{ value }}" {% if value in selected_agency_types %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
       <div><label for="platforms">Platforms</label><select id="platforms" name="platforms" multiple size="8">{% for value in platforms %}<option value="{{ value }}" {% if value in selected_platforms %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
@@ -38,7 +38,7 @@
 
   <section class="content-section">
     <h2>Recent Sync Runs</h2>
-    <div class="table-scroll"><table>
+    <div class="table-scroll" tabindex="0"><table>
       <thead><tr><th>Run</th><th>Mode</th><th>Status</th><th>Processed</th><th>Meetings</th><th>Added</th><th>Updated</th><th>Documents</th><th>Failures</th><th>Queued</th></tr></thead>
       <tbody>{% for run in recent_runs %}<tr><td><a href="{{ url_for('boards.sync_run_detail', run_id=run.id) }}">#{{ run.id }}</a></td><td>{{ run.sync_mode }}</td><td><span class="status {{ run.status }}">{{ run.status }}</span></td><td>{{ run.districts_processed|fmt_int }} / {{ run.districts_planned|fmt_int }}</td><td>{{ run.meetings_discovered|fmt_int }}</td><td>{{ run.meetings_added|fmt_int }}</td><td>{{ run.meetings_updated|fmt_int }}</td><td>{{ (run.documents_added + run.documents_updated)|fmt_int }}</td><td>{{ run.failures|fmt_int }}</td><td>{{ run.queued_at|fmt_dt }}</td></tr>{% else %}<tr><td colspan="10" class="empty">No sync runs yet.</td></tr>{% endfor %}</tbody>
     </table></div>

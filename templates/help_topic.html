@@ -12,14 +12,14 @@
   <section class="page-heading help-heading">
     <div>
       <p class="eyebrow">EdScanner guide</p>
-      <h2>{{ topic.title }}</h2>
+      {{ heading('help', (topic.title)) }}
       <p class="help-summary">{{ topic.summary }}</p>
     </div>
   </section>
 
   {% if topic.steps %}
     <section class="help-section">
-      <h3>Recommended workflow</h3>
+      <h2>Recommended workflow</h2>
       <ol class="workflow-steps">
         {% for title, description in topic.steps %}
           <li>
@@ -35,7 +35,7 @@
 
   {% for section in topic.sections or [] %}
     <section class="help-section">
-      <h3>{{ section.title }}</h3>
+      <h2>{{ section.title }}</h2>
       {% for paragraph in section.paragraphs or [] %}<p>{{ paragraph }}</p>{% endfor %}
       {% if section.bullets %}
         <ul class="help-list">
@@ -57,10 +57,10 @@
 
   {% if topic.external_links %}
     <section class="help-section compact-help-section">
-      <h3>Official resources</h3>
+      <h2>Official resources</h2>
       <div class="action-row">
         {% for href, label in topic.external_links %}
-          <a class="button-link" href="{{ href }}" target="_blank" rel="noopener">{{ label }}</a>
+          <a class="button-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
         {% endfor %}
       </div>
     </section>
@@ -68,7 +68,7 @@
 
   {% if related_links %}
     <section class="help-section compact-help-section">
-      <h3>Continue in EdScanner</h3>
+      <h2>Continue in EdScanner</h2>
       <div class="action-row">
         {% for link in related_links %}<a class="button-link" href="{{ link.href }}">{{ link.label }}</a>{% endfor %}
       </div>

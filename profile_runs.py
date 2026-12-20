@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import json
 import logging
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
@@ -362,6 +364,7 @@ def create_profile_discovery_run(
             ),
         )
         run_id = int(cursor.lastrowid)
+        jobs.record(conn, jobs.PROFILE, run_id)
         _insert_profile_run_items(conn, run_id, districts)
         conn.commit()
     return run_id
@@ -376,7 +379,7 @@ def is_profile_discovery_cancel_requested(
             "SELECT cancel_requested FROM profile_discovery_runs WHERE id = ?",
             (run_id,),
         ).fetchone()
-    return bool(row and row["cancel_requested"])
+    return bool(row and row["cancel_requested"]) or not jobs.check(jobs.PROFILE, run_id)
 
 
 def _profile_progress(conn: Any, run_id: int) -> dict[str, int]:
@@ -578,14 +581,15 @@ def execute_profile_discovery_run(
         return bool(cursor.rowcount)
 
     def discover_one(district: dict[str, Any]) -> dict[str, Any]:
-        return discover_district_search_profile(
-            district,
-            test_query=run.get("test_query") or "calendar",
-            settings=settings,
-            force=bool(run.get("force")),
-            debug_logger=debug_logger,
-            db_path=db_path,
-        )
+        with jobs.district_work(jobs.PROFILE, run_id):
+            return discover_district_search_profile(
+                district,
+                test_query=run.get("test_query") or "calendar",
+                settings=settings,
+                force=bool(run.get("force")),
+                debug_logger=debug_logger,
+                db_path=db_path,
+            )
 
     def complete_item(district: dict[str, Any], profile: dict[str, Any]) -> dict[str, int]:
         status = str(profile.get("profile_status") or "error")

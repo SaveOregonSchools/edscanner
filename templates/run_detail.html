@@ -10,16 +10,17 @@
 
 {% block content %}
   <section class="page-heading">
-    <h2>Run #{{ run.id }}</h2>
+    {{ heading('search', 'Search Run #' ~ (run.id)) }}
     <div class="action-row">
       <a class="button-link" href="{{ url_for('search_page') }}">New search</a>
+      <a class="button-link" href="{{ url_for('history_page') }}">Search history</a>
       <a class="button-link" href="{{ url_for('run_detail', run_id=run.id) }}">Refresh</a>
-      {% if run.debug_log_path %}
-        <a class="button-link" href="{{ url_for('debug_log_file', run_id=run.id) }}" target="_blank" rel="noopener">Debug log</a>
+      {% if is_admin and run.debug_log_path %}
+        <a class="button-link" href="{{ url_for('debug_log_file', run_id=run.id) }}" target="_blank" rel="noopener noreferrer">Debug log</a>
       {% endif %}
       <a class="button-link primary" href="{{ url_for('export_run', run_id=run.id) }}">Export CSV</a>
       {% if run.status in ["queued", "running"] and not run.cancel_requested %}
-        <form method="post" action="{{ url_for('cancel_run', run_id=run.id) }}" class="inline-action">
+        <form method="post" action="{{ url_for('cancel_run', run_id=run.id) }}" class="inline-action">{{ csrf_field() }}
           <button type="submit" class="danger">Cancel</button>
         </form>
       {% endif %}
@@ -77,7 +78,7 @@
 
   <section class="content-section">
     <h2>Search</h2>
-    <table class="key-table">
+    <div class="table-scroll" tabindex="0"><table class="key-table">
       <tbody>
         <tr>
           <th>Query</th>
@@ -108,16 +109,18 @@
             {% endif %}
           </td>
         </tr>
-        <tr>
-          <th>Debug logging</th>
-          <td>
-            {% if run.debug_logging %}
-              Enabled{% if run.debug_log_path %} - <a href="{{ url_for('debug_log_file', run_id=run.id) }}" target="_blank" rel="noopener">open log</a>{% endif %}
-            {% else %}
-              Disabled
-            {% endif %}
-          </td>
-        </tr>
+        {% if is_admin %}
+          <tr>
+            <th>Debug logging</th>
+            <td>
+              {% if run.debug_logging %}
+                Enabled{% if is_admin and run.debug_log_path %} - <a href="{{ url_for('debug_log_file', run_id=run.id) }}" target="_blank" rel="noopener noreferrer">open log</a>{% endif %}
+              {% else %}
+                Disabled
+              {% endif %}
+            </td>
+          </tr>
+        {% endif %}
         <tr>
           <th>Started</th>
           <td>{{ run.started_at|fmt_dt }}</td>
@@ -127,7 +130,7 @@
           <td>{{ run.finished_at|fmt_dt }}</td>
         </tr>
       </tbody>
-    </table>
+    </table></div>
   </section>
 
   <section class="content-section">
@@ -141,9 +144,9 @@
               <h3>{{ first.district_name }}</h3>
               <p>{{ first.state }} · {{ first.agency_type }} · Enrollment {{ first.total_enrollment_excludes_ae|fmt_int }}</p>
             </div>
-            <a href="{{ first.website }}" target="_blank" rel="noopener">{{ first.website }}</a>
+            <a href="{{ public_link(first.website) }}" target="_blank" rel="noopener noreferrer">{{ first.website }}</a>
           </header>
-          <table>
+          <div class="table-scroll" tabindex="0"><table>
             <thead>
               <tr>
                 <th>Rank</th>
@@ -162,11 +165,11 @@
                   <td>{{ result.search_source or "crawler" }}</td>
                   <td>{{ "%.1f"|format(result.score) }}</td>
                   <td class="snippet">{{ result.snippet|highlight(run.query_text) }}</td>
-                  <td><a href="{{ result.url }}" target="_blank" rel="noopener">{{ result.url }}</a></td>
+                  <td><a href="{{ public_link(result.url) }}" target="_blank" rel="noopener noreferrer">{{ result.url }}</a></td>
                 </tr>
               {% endfor %}
             </tbody>
-          </table>
+          </table></div>
         </article>
       {% endfor %}
     {% else %}

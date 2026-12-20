@@ -10,15 +10,15 @@
 
 {% block content %}
   <section class="page-heading">
-    <h2>Profile Discovery #{{ run.id }}</h2>
+    {{ heading('network', 'Profile Discovery #' ~ (run.id)) }}
     <div class="action-row">
       <a class="button-link" href="{{ url_for('search_profiles_page') }}">Search Profiles</a>
       <a class="button-link" href="{{ url_for('profile_discovery_run_detail', run_id=run.id) }}">Refresh</a>
       {% if run.debug_log_path %}
-        <a class="button-link" href="{{ url_for('profile_discovery_debug_log_file', run_id=run.id) }}" target="_blank" rel="noopener">Debug log</a>
+        <a class="button-link" href="{{ url_for('profile_discovery_debug_log_file', run_id=run.id) }}" target="_blank" rel="noopener noreferrer">Debug log</a>
       {% endif %}
       {% if run.status in ["queued", "running"] and not run.cancel_requested %}
-        <form method="post" action="{{ url_for('cancel_profile_discovery_run', run_id=run.id) }}" class="inline-action">
+        <form method="post" action="{{ url_for('cancel_profile_discovery_run', run_id=run.id) }}" class="inline-action">{{ csrf_field() }}
           <button type="submit" class="danger">Cancel</button>
         </form>
       {% endif %}
@@ -80,7 +80,7 @@
 
   <section class="content-section">
     <h2>Discovery Settings</h2>
-    <table class="key-table">
+    <div class="table-scroll" tabindex="0"><table class="key-table">
       <tbody>
         <tr>
           <th>States</th>
@@ -125,13 +125,13 @@
           </tr>
         {% endif %}
       </tbody>
-    </table>
+    </table></div>
   </section>
 
   <section class="content-section">
     <h2>Recent Profiles From This Run</h2>
     {% if recent_profiles %}
-      <table>
+      <div class="table-scroll" tabindex="0"><table>
         <thead>
           <tr>
             <th>District</th>
@@ -159,7 +159,7 @@
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     {% else %}
       <p class="empty">No profiles have been saved for this run yet.</p>
     {% endif %}

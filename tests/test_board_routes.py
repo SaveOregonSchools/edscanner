@@ -182,7 +182,10 @@ class BoardRouteSmokeTests(unittest.TestCase):
 
         @app.context_processor
         def globals_for_templates():
-            return {"year": datetime.now().year, "db_path": str(self.db_path)}
+            return {
+                "year": datetime.now().year, "db_path": str(self.db_path),
+                "is_admin": True, "protected_mode": False, "csrf_token": lambda: "test",
+            }
 
         return app
 

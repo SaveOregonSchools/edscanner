@@ -5,13 +5,13 @@
 
 {% block content %}
   <section class="page-heading">
-    <h2>Board Source Discovery #{{ run.id }}</h2>
+    {{ heading('summary', 'Board Source Discovery #' ~ (run.id)) }}
     <div class="action-row">
       <a class="button-link" href="{{ url_for('boards.discovery') }}">Discover Sources</a>
       <a class="button-link" href="{{ url_for('boards.discovery_run_detail', run_id=run.id) }}">Refresh</a>
       <a class="button-link" href="{{ url_for('boards.export_discovery_run', run_id=run.id) }}">Export item ledger CSV</a>
-      {% if run.debug_log_path %}<a class="button-link" href="{{ url_for('boards.discovery_run_log', run_id=run.id) }}" target="_blank" rel="noopener">Debug log</a>{% endif %}
-      {% if run.status in ['queued', 'running'] and not run.cancel_requested %}<form method="post" action="{{ url_for('boards.cancel_discovery_run', run_id=run.id) }}" class="inline-action"><button type="submit" class="danger">Cancel</button></form>{% endif %}
+      {% if run.debug_log_path %}<a class="button-link" href="{{ url_for('boards.discovery_run_log', run_id=run.id) }}" target="_blank" rel="noopener noreferrer">Debug log</a>{% endif %}
+      {% if run.status in ['queued', 'running'] and not run.cancel_requested %}<form method="post" action="{{ url_for('boards.cancel_discovery_run', run_id=run.id) }}" class="inline-action">{{ csrf_field() }}<button type="submit" class="danger">Cancel</button></form>{% endif %}
     </div>
   </section>
   {% include "_board_nav.html" %}
@@ -32,7 +32,7 @@
     <div class="stat"><span class="stat-label">Elapsed</span><strong>{{ elapsed }}</strong></div>
   </section>
 
-  <section class="content-section"><h2>Run Settings</h2><table class="key-table"><tbody>
+  <section class="content-section"><h2>Run Settings</h2><div class="table-scroll" tabindex="0"><table class="key-table"><tbody>
     <tr><th>States</th><td>{{ states|join(', ') if states else 'All' }}</td></tr><tr><th>Agency types</th><td>{{ agency_types|join(', ') if agency_types else 'All' }}</td></tr>
     <tr><th>Enrollment</th><td>{{ run.min_enrollment|fmt_int or 'Any' }} to {{ run.max_enrollment|fmt_int or 'Any' }}</td></tr><tr><th>Platform/status</th><td>{{ run.platform_filter or 'Any' }} / {{ run.status_filter or 'Any' }}</td></tr>
     <tr><th>Workers</th><td>{{ run.max_workers }}</td></tr>
@@ -41,10 +41,10 @@
     <tr><th>Additional search evidence</th><td>{% if run.search_fallback_requested is none %}Not recorded for this legacy run{% elif run.search_fallback_requested %}Enabled; one Brave Search API query was allowed for each selected district{% else %}Disabled for this run{% endif %}</td></tr>
     <tr><th>Discovery scope</th><td>{{ 'Rediscover district sites, including districts with saved sources' if run.force else 'Districts not yet checked by default (or an explicitly selected saved-source status)' }}</td></tr><tr><th>Started</th><td>{{ run.started_at|fmt_dt }}</td></tr><tr><th>Finished</th><td>{{ run.finished_at|fmt_dt }}</td></tr>
     {% if run.error_message %}<tr><th>Message</th><td>{{ run.error_message }}</td></tr>{% endif %}
-  </tbody></table></section>
+  </tbody></table></div></section>
 
-  <section class="content-section"><h2>District Work</h2><div class="table-scroll"><table>
+  <section class="content-section"><h2>District Work</h2><div class="table-scroll" tabindex="0"><table>
     <thead><tr><th>District</th><th>State</th><th>Status</th><th>Platform</th><th>Board source</th><th>Accepted website move</th><th>Message</th><th>Finished</th><th>Manual correction</th></tr></thead>
-    <tbody>{% for item in items %}<tr><td><strong>{{ item.agency_name }}</strong></td><td>{{ item.state }}</td><td><span class="status {{ item.status }}">{{ item.status }}</span></td><td>{{ item.platform or '' }}</td><td>{% if item.source_url %}<a href="{{ item.source_url }}" target="_blank" rel="noopener">Open source</a>{% endif %}</td><td>{% if item.website_final_url %}<a href="{{ item.website_original_url }}" target="_blank" rel="noopener">Imported site</a> → <a href="{{ item.website_final_url }}" target="_blank" rel="noopener">Current site</a>{% else %}—{% endif %}</td><td>{{ item.error_message or item.source_error or '' }}</td><td>{{ item.finished_at|fmt_dt }}</td><td><a class="button-link" href="{{ url_for('boards.manual_source', district_id=item.district_id) }}">Add or correct source</a></td></tr>{% else %}<tr><td colspan="9" class="empty">No work items.</td></tr>{% endfor %}</tbody>
+    <tbody>{% for item in items %}<tr><td><strong>{{ item.agency_name }}</strong></td><td>{{ item.state }}</td><td><span class="status {{ item.status }}">{{ item.status }}</span></td><td>{{ item.platform or '' }}</td><td>{% if item.source_url %}<a href="{{ public_link(item.source_url) }}" target="_blank" rel="noopener noreferrer">Open source</a>{% endif %}</td><td>{% if item.website_final_url %}<a href="{{ public_link(item.website_original_url) }}" target="_blank" rel="noopener noreferrer">Imported site</a> → <a href="{{ public_link(item.website_final_url) }}" target="_blank" rel="noopener noreferrer">Current site</a>{% else %}—{% endif %}</td><td>{{ item.error_message or item.source_error or '' }}</td><td>{{ item.finished_at|fmt_dt }}</td><td><a class="button-link" href="{{ url_for('boards.manual_source', district_id=item.district_id) }}">Add or correct source</a></td></tr>{% else %}<tr><td colspan="9" class="empty">No work items.</td></tr>{% endfor %}</tbody>
   </table></div></section>
 {% endblock %}

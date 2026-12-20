@@ -1,0 +1,12 @@
+[Unit]
+Description=Private EDSCANNER first-visit workspace requests
+
+[Socket]
+ListenStream=/run/edscanner-provision.sock
+SocketUser=edscanner
+SocketGroup=edscanner
+SocketMode=0600
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

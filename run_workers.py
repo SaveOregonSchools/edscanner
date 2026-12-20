@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import json
 import logging
 import queue
@@ -116,6 +118,8 @@ def search_worker() -> None:
                 ).fetchone()
             if run is None or run["status"] != "queued":
                 continue
+            if not jobs.check(jobs.SEARCH, run_id):
+                continue
             execute_search_run(
                 run_id,
                 resource_controller=_resource_controller_for_run(run_id),
@@ -136,6 +140,8 @@ def profile_discovery_worker() -> None:
                     (run_id,),
                 ).fetchone()
             if run is None or run["status"] != "queued":
+                continue
+            if not jobs.check(jobs.PROFILE, run_id):
                 continue
             execute_profile_discovery_run(run_id)
         except Exception:
@@ -272,6 +278,29 @@ def start_profile_discovery_worker() -> None:
         _PROFILE_WORKER_STARTED = True
     for run_id in queued_ids:
         enqueue_profile_discovery_run(run_id)
+
+
+def reserve_workers():
+    """Hold a process-lifetime OS lock across all in-process workers and the scheduler."""
+    import os
+    from pathlib import Path
+    from common import current_db_path
+
+    path = Path(current_db_path() + ".workers.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stream = path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        stream.close()
+        raise RuntimeError("Another EdScanner process may already own the workers.") from None
+    return stream
 
 
 def start_run_workers() -> None:

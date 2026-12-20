@@ -353,7 +353,8 @@ class BoardScheduleRouteTests(unittest.TestCase):
 
         @self.app.context_processor
         def template_globals():
-            return {"year": 2026, "db_path": str(self.db_path)}
+            return {"year": 2026, "db_path": str(self.db_path), "is_admin": True,
+                    "protected_mode": False, "csrf_token": lambda: "fixture"}
 
         self.client = self.app.test_client()
 

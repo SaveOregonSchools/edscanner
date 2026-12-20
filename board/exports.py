@@ -9,6 +9,9 @@ from typing import Any, Iterable, Mapping, Sequence
 from uuid import uuid4
 
 import common
+import ed_auth
+import job_access as jobs
+from flask import abort, g, has_request_context
 from board.search import search_board_content
 from common import connect_db, init_db
 
@@ -62,11 +65,20 @@ def _write_export(
 ) -> BoardExport:
     path = _export_path(prefix, export_dir)
     count = 0
+    identity = g.get("identity") if has_request_context() else None
+    ordinary = jobs.ordinary()
+    if ordinary:
+        fieldnames = [name for name in fieldnames if name != "source_error_message"]
     try:
         with path.open("x", encoding="utf-8", newline="") as handle:
             writer = csv.writer(handle, lineterminator="\r\n")
             writer.writerow(fieldnames)
             for row in rows:
+                if identity and count % 500 == 0:
+                    if not ed_auth.is_active(identity):
+                        abort(403)
+                    if ordinary and (count >= 25000 or handle.tell() >= 16 * 1024 * 1024):
+                        abort(413, "Narrow your filters to export a smaller set.")
                 writer.writerow([safe_csv_cell(row.get(field)) for field in fieldnames])
                 count += 1
     except Exception:

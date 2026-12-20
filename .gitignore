@@ -46,3 +46,22 @@ cache/
 
 # Temp adjudication folder
 adj/
+
+# Local deployments, test artifacts and all workspace state
+.local/
+.cache/
+private/
+.env.*
+!.env.example
+*.key
+*.sock
+*.sqlite*
+*.db
+*.db-*
+*.db.users/
+*.workers.lock
+*.migration.json
+data/*
+!data/.gitkeep
+logs/*
+!logs/.gitkeep

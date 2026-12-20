@@ -1,128 +1,105 @@
 {% extends "base.html" %}
-
-{% block title %}EdScanner{% endblock %}
-
+{% block title %}Research Console - EdScanner{% endblock %}
+{% block head_extra %}
+  <script defer src="{{ url_for('static', filename='directory.js') }}"></script>
+{% endblock %}
+{% block banner %}
+  <div class="panorama">
+    <div class="wrap">
+      <h1>Research Console</h1>
+      <div class="search-box" role="search" hidden>
+        {{ icon('search') }}
+        <input type="search" id="module-search" aria-label="Search modules" placeholder="Search modules by name or keyword" autocomplete="off" aria-keyshortcuts="/">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <noscript>Select a module below.</noscript>
+    </div>
+  </div>
+{% endblock %}
 {% block content %}
-  <section class="home-title-row">
-    <div>
-      <p class="eyebrow">Research workspace</p>
-      <h2>EdScanner Home</h2>
+{% set groups = [
+  ('districts', 'District research', [
+    ('search_page', 'Search Websites', 'search', 'Search district websites using a phrase or a structured query.', 'crawler boolean keywords advanced'),
+    ('districts_page', 'Browse Districts', 'pin', 'Find school districts by state, enrollment, agency type or name.', 'NCES ELSI directory'),
+    ('history_page', 'Search History', 'history', 'Reopen saved searches, track progress and export your results.', 'private queries cancel CSV runs jobs'),
+  ]),
+  ('boards', 'School board records', [
+    ('boards.meetings', 'Explore Meetings', 'people', 'Browse agendas, minutes, public documents and revisions.', 'board packet archive'),
+    ('boards.search', 'Search Board Content', 'filer', 'Find decisions, motions and votes in collected board records.', 'meetings text attachments minutes packets'),
+    ('boards.sources', 'Sources and Status', 'activity', 'Check public portals, platform coverage and last sync dates.', 'monitoring status manual corrections'),
+  ]),
+  ('tools', 'Research tools', [
+    ('search_profiles_page', 'Search Profiles', 'network', 'Check how each district website handles searches.', 'discovery site search providers'),
+    ('contracts_page', 'Discover Contracts' if is_admin else 'Labor Agreements', 'document', 'Review labor agreements and salary schedules by bargaining unit.', 'collective bargaining union discovery contract archive'),
+  ] + ([
+    ('guided_search.index', 'Guided District Search', 'ask', 'Describe a goal, review an AI search plan and evaluate the evidence.', 'Ollama model prompts'),
+  ] if is_admin else [])),
+] + ([
+  ('monitoring', 'Board monitoring', [
+    ('boards.discovery', 'Discover Sources', 'summary', 'Identify public board portals and platforms for districts.', 'school board discovery'),
+    ('boards.sync', 'Sync Meetings', 'transfer', 'Collect new records, update documents or backfill older meetings.', 'agendas minutes attachments revisions'),
+    ('boards.schedules', 'Monitoring Schedules', 'calendar', 'Schedule daily, weekly or monthly checks for updated records.', 'automation school board sync'),
+  ]),
+  ('admin', 'Administration', [
+    ('boards.runs', 'Board Run History', 'timing', 'Track board discovery and sync jobs, review logs or cancel a run.', 'progress errors failures'),
+    ('import_page', 'Import Districts', 'data', 'Load NCES district data from a CSV file or an Excel workbook.', 'ELSI directory upload ZIP'),
+    ('settings_page', 'Settings', 'match', 'Configure Brave Search and local Ollama services.', 'provider API keys configuration credentials AI'),
+  ]),
+] if is_admin else []) %}
+{% set filters = {'districts': 'Districts', 'boards': 'School boards', 'tools': 'Tools', 'monitoring': 'Monitoring', 'admin': 'Admin'} %}
+{% set categories = [('all', 'All modules', groups|map(attribute=2)|map('length')|sum)] %}
+{% for key, label, entries in groups %}
+  {% set _ = categories.append((key, filters[key], entries|length)) %}
+{% endfor %}
+<div class="home-overview">
+  <div class="directory-controls" hidden>
+    <select class="category-picker" aria-label="Filter modules">
+      {% for key, label, count in categories %}
+        <option value="{{ key }}">{{ label }} ({{ count }})</option>
+      {% endfor %}
+    </select>
+    <div role="group" aria-label="Filter modules" class="filters">
+      {% for key, label, count in categories %}
+        <button type="button" data-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'all' else 'false' }}">
+          {{ label }} <span>{{ count }}</span>
+        </button>
+      {% endfor %}
     </div>
-    <p class="status-note">Choose a module below. New users can begin with <a href="{{ url_for('help_topic_page', slug='getting-started') }}">Getting Started</a>.</p>
-  </section>
-
-  <section class="module-columns" aria-label="EdScanner modules">
-    <div class="module-column">
-      <section class="module-group module-group-guided">
-        <div class="module-group-heading">
-          <div><p class="module-kicker">Local AI-guided workflow</p><h3>Guided District Search</h3></div>
-          <a class="module-help-link" href="{{ url_for('help_topic_page', slug='guided-search') }}">Guide</a>
-        </div>
-        <p class="module-intro">Describe a research goal in ordinary language, review a validated plan, and let EdScanner coordinate bounded profile discovery and website-search rounds.</p>
-        <div class="module-list">
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('guided_search.index') }}">Guided District Search</a>
-            <div class="description">Use the configured local Ollama model for planning and evidence review while EdScanner retains control of every query, method, budget, and request.</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="module-group module-group-search">
-        <div class="module-group-heading">
-          <div><p class="module-kicker">District websites</p><h3>Search and Discovery</h3></div>
-          <a class="module-help-link" href="{{ url_for('help_topic_page', slug='search') }}">Guide</a>
-        </div>
-        <p class="module-intro">Use the existing manual tools directly: prepare district-native search endpoints, then search public site content with profile, API, or crawler methods.</p>
-        <div class="module-list">
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('search_profiles_page') }}">Search Profiles</a>
-            <div class="description">Discover and test how each target district's website search works. Do this first for district-site searches.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('search_page') }}">Search Websites</a>
-            <div class="description">Run simple or advanced queries across selected district websites and review persistent results.</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="module-group module-group-data">
-        <div class="module-group-heading">
-          <div><p class="module-kicker">Foundation</p><h3>District Data and Setup</h3></div>
-          <a class="module-help-link" href="{{ url_for('help_topic_page', slug='import-districts') }}">Guide</a>
-        </div>
-        <div class="module-list">
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('import_page') }}">Import Districts</a>
-            <div class="description">Load the current NCES district directory from a CSV or workbook in the imports folder.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('districts_page') }}">Browse Districts</a>
-            <div class="description">Review imported agency types, enrollment, websites, and state coverage.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('settings_page') }}">Settings</a>
-            <div class="description">Configure optional Brave Search and local Ollama services.</div>
-          </div>
-        </div>
-      </section>
+    <div role="group" aria-label="Display" class="layout-switch">
+      {% for mode in ['grid', 'list'] %}
+        <button type="button" data-view="{{ mode }}" aria-label="{{ mode|capitalize }} view" title="{{ mode|capitalize }} view" aria-pressed="{{ 'true' if mode == 'grid' else 'false' }}">{{ icon(mode) }}</button>
+      {% endfor %}
     </div>
-
-    <div class="module-column">
-      <section class="module-group module-group-board">
-        <div class="module-group-heading">
-          <div><p class="module-kicker">Public meetings</p><h3>School Board Monitoring</h3></div>
-          <a class="module-help-link" href="{{ url_for('help_topic_page', slug='school-boards') }}">Guide</a>
-        </div>
-        <p class="module-intro">Discover a board source first, sync its public records, then browse, search, or schedule ongoing monitoring.</p>
+  </div>
+  <p role="status" class="sr-only" id="match-count"></p>
+  <div class="module-columns" role="region" aria-label="EdScanner modules">
+    {% for group, label, entries in groups %}
+      <section class="module-group" data-group="{{ group }}">
+        <h2>{{ label }}</h2>
         <div class="module-list">
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('boards.discovery') }}">Discover Sources</a>
-            <div class="description">Find and identify each district's public board portal and platform.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('boards.sync') }}">Sync Meetings</a>
-            <div class="description">Collect agendas, minutes, packets, attachments, and content revisions.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('boards.meetings') }}">Explore Meetings</a>
-            <div class="description">Filter structured meetings and open their agenda hierarchy and document history.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('boards.search') }}">Search Board Content</a>
-            <div class="description">Search indexed meeting, agenda-item, minutes, packet, and attachment text.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('boards.sources') }}">Sources and Status</a>
-            <div class="description">Review active portals, platform health, coverage, and last successful sync.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('boards.schedules') }}">Monitoring Schedules</a>
-            <div class="description">Run selected working board sources automatically every day, week, or month.</div>
-          </div>
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('boards.runs') }}">Board Run History</a>
-            <div class="description">Review discovery and sync progress, isolated failures, cancellations, and logs.</div>
-          </div>
+          {% for endpoint, name, glyph, description, keywords in entries %}
+            <a class="module-button" href="{{ url_for(endpoint) }}" data-keywords="{{ keywords }}">
+              <span class="tile-icon" data-icon="{{ glyph }}">{{ icon(glyph) }}</span>
+              <span class="module-copy">
+                <strong>{{ name }}</strong>
+                <span class="description">{{ description }}</span>
+              </span>
+              {{ icon('arrow') }}
+            </a>
+          {% endfor %}
         </div>
       </section>
-
-      <section class="module-group module-group-contracts">
-        <div class="module-group-heading">
-          <div><p class="module-kicker">Collective bargaining</p><h3>Labor Agreements</h3></div>
-          <a class="module-help-link" href="{{ url_for('help_topic_page', slug='contracts') }}">Guide</a>
-        </div>
-        <div class="module-list">
-          <div class="module-row">
-            <a class="module-button" href="{{ url_for('contracts_page') }}">Discover Contracts</a>
-            <div class="description">Find, archive, classify, and review agreements and salary schedules by bargaining unit.</div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </section>
+    {% endfor %}
+  </div>
+  <div class="empty-state" hidden>
+    {{ icon('search') }}
+    <h2>No matching modules</h2>
+    <button type="button" class="secondary" id="reset-directory">Clear search and filters</button>
+  </div>
+</div>
 
   <section class="content-section home-status-section">
-    <div class="section-heading-row"><h2>At a Glance</h2><span class="status-note">Current local database</span></div>
+    <div class="section-heading-row"><h2>At a Glance</h2><a class="text-link" href="{{ url_for('help_topic_page', slug='getting-started') }}">Getting Started</a></div>
     <div class="stat-grid" aria-label="Database status">
       <div class="stat"><span class="stat-label">Districts</span><strong>{{ stats.district_count|fmt_int }}</strong></div>
       <div class="stat"><span class="stat-label">Searchable websites</span><strong>{{ stats.searchable_count|fmt_int }}</strong></div>
@@ -134,9 +111,9 @@
   </section>
 
   <section class="content-section">
-    <div class="section-heading-row"><h2>Recent District Searches</h2><a class="text-link" href="{{ url_for('search_page') }}">All search runs</a></div>
+    <div class="section-heading-row"><h2>Recent District Searches</h2><a class="text-link" href="{{ url_for('history_page') }}">Search history</a></div>
     {% if recent_runs %}
-      <div class="table-scroll">
+      <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Run</th><th>Query</th><th>Status</th><th>Matched</th><th>Searched</th><th>Failed</th><th>Started</th></tr></thead>
           <tbody>

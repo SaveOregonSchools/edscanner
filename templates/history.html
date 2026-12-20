@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Search History · EdScanner{% endblock %}
+{% block content %}
+<section class="page-heading">
+  {{ heading('history', 'Search History') }}
+  <a class="button-link" href="{{ url_for('search_page') }}">New search</a>
+</section>
+<section class="tool-surface">
+  <nav class="form-actions history-filters" aria-label="History filters">
+    {% for key,label in [('recent','Recent'),('saved','Saved'),('archive','Archived'),('all','All searches')] %}
+      <a class="button-link" href="{{ url_for('history_page', view=key) }}"{% if view == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <p>Save a search for quick access. Archiving removes it from Recent and keeps the results available. Reusing a query opens a preview.</p>
+  {% if rows %}
+  <div class="table-scroll" tabindex="0">
+    <table class="history-table">
+      <thead><tr><th>Search</th><th>Started</th><th>Status</th><th>Results</th><th>Manage</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><a href="{{ url_for('run_detail', run_id=row.id) }}">#{{ row.id }} · {{ row.query_text }}</a></td>
+          <td>{{ row.started_at|fmt_dt }}</td>
+          <td><span class="status {{ row.status }}">{{ row.status|replace('_', ' ')|capitalize }}</span></td>
+          <td><a href="{{ url_for('export_run', run_id=row.id) }}">Export CSV</a></td>
+          <td>
+            <form class="form-actions" method="post" action="{{ url_for('history_action', run_id=row.id) }}">
+              {{ csrf_field() }}
+              <input type="hidden" name="view" value="{{ view }}">
+              <input type="hidden" name="page" value="{{ page }}">
+              <a class="button-link" href="{{ row|search_url }}">Reuse</a>
+              <button class="secondary" name="action" value="{{ 'unsave' if row.saved else 'save' }}">{{ 'Unsave' if row.saved else 'Save' }}</button>
+              <button class="secondary" name="action" value="{{ 'restore' if row.archived else 'archive' }}">{{ 'Restore' if row.archived else 'Archive' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p>No searches in this view.</p>
+  {% endif %}
+  {% if page > 1 or more %}
+  <nav aria-label="History pages" class="pagination">
+    {% if page > 1 %}<a href="{{ url_for('history_page', view=view, page=page-1) }}">Previous</a>{% endif %}
+    <span>Page {{ page }}</span>
+    {% if more %}<a href="{{ url_for('history_page', view=view, page=page+1) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

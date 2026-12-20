@@ -1,0 +1,34 @@
+[Unit]
+Description=EdScanner Research Console
+After=network-online.target edscanner-provision.socket
+Wants=edscanner-provision.socket
+
+[Service]
+User=edscanner
+Group=edscanner-proxy
+WorkingDirectory=/opt/edscanner
+EnvironmentFile=/etc/edscanner/service.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=recheck.key:/etc/edscanner/recheck.key
+LoadCredential=proxy.key:/etc/edscanner/proxy.key
+RuntimeDirectory=edscanner
+RuntimeDirectoryMode=0750
+Environment=EDSCANNER_RECHECK_KEY_FILE=/run/edscanner/recheck.key
+Environment=EDSCANNER_PROXY_KEY_FILE=/run/edscanner/proxy.key
+ExecStartPre=/usr/bin/install -m 0600 %d/recheck.key /run/edscanner/recheck.key
+ExecStartPre=/usr/bin/install -m 0600 %d/proxy.key /run/edscanner/proxy.key
+UMask=0077
+LimitCORE=0
+# One app import starts all consumers and the scheduler. Never preload or reload.
+ExecStart=/opt/edscanner/.venv/bin/gunicorn --bind unix:/run/edscanner/app.sock --umask 7 --workers 1 --threads 4 --timeout 300 --no-control-socket app:app
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/edscanner
+ReadOnlyPaths=/var/lib/edscanner/data/edscanner.db.workspaces.db
+InaccessiblePaths=-/var/lib/edscanner-provision -/run/edscanner-provision
+
+[Install]
+WantedBy=multi-user.target

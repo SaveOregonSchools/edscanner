@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import calendar
 import json
 import logging
@@ -479,6 +481,7 @@ def materialize_claimed_schedule(
             ),
         )
         run_id = int(cursor.lastrowid)
+        jobs.record(conn, jobs.SYNC, run_id, scheduled=True)
         conn.execute(
             """
             INSERT INTO board_sync_run_items (run_id, district_id, board_source_id, status)

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="landmark" viewBox="0 0 24 24">
+    <path d="M2 8 12 3l10 5H2Zm3 3v6m4.5-6v6m5-6v6m4.5-6v6M2 20h20"/>
+  </symbol>
+  <symbol id="grid" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/>
+    <rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>
+  </symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.7q0-1.4 1.2-.7l12 7.3q1.2.7 0 1.4l-12 7.3q-1.2.7-1.2-.7Z"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+  <symbol id="module" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="summary" viewBox="0 0 24 24">
+    <path d="M3 21V5q0-2 2-2h9q2 0 2 2v4m-9-2h1m3 0h1m-5 4h1m-1 4h1M2 21h9"/><circle cx="15.5" cy="15" r="4.5"/><path d="m19 18 3 3"/>
+  </symbol>
+  <symbol id="filer" viewBox="0 0 24 24">
+    <circle cx="10.2" cy="10.2" r="7.4"/><path d="m15.7 15.7 5.5 5.5M7 9h6.4m-6.4 3h4"/>
+  </symbol>
+  <symbol id="transfer" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m4 14H3l4 4M20 7l-4 4M3 17l4-4"/></symbol>
+  <symbol id="notice" viewBox="0 0 24 24">
+    <path d="M4 5q4 0 8-3 4 3 8 3v6q0 7-8 11-8-4-8-11Zm8 3v4m0 3v.3"/>
+  </symbol>
+  <symbol id="law" viewBox="0 0 24 24"><path d="M2 21h20M5 17v-5m5 5v-5m4 5v-5m5 5v-5M3 9h18M6 9a6 6 0 0 1 12 0m-6-6V1"/></symbol>
+  <symbol id="ask" viewBox="0 0 24 24"><path d="M20 4q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2Zm-10 6a2.4 2.4 0 1 1 3.7 2q-1.3.7-1.3 1.4m0 2v.1"/></symbol>
+  <symbol id="network" viewBox="0 0 24 24">
+    <rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="15" width="6" height="6" rx="1.5"/><rect x="16" y="15" width="6" height="6" rx="1.5"/><path d="M12 8v4m-7 3v-3h14v3"/>
+  </symbol>
+  <symbol id="person" viewBox="0 0 24 24">
+    <circle cx="9" cy="7.5" r="4"/><path d="M2 21a7 7 0 0 1 11-6"/><circle cx="17" cy="16" r="3.5"/><path d="m19.5 18.5 3 3"/>
+  </symbol>
+  <symbol id="data" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8.5" ry="3.5"/><path d="M3.5 6v12a8.5 3.5 0 0 0 17 0V6m0 6a8.5 3.5 0 0 1-17 0"/></symbol>
+  <symbol id="document" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5Zm8 0v6h6M9 12h6m-6 4h4"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 1 1 14 0m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4m-7 8 2 2 4-4"/></symbol>
+  <symbol id="money" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M5 12h.2m13.6 0h.2"/></symbol>
+  <symbol id="stats" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V4m5 12V8"/></symbol>
+  <symbol id="review" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="m9 14 2 2 5-5"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></symbol>
+  <symbol id="transactions" viewBox="0 0 24 24"><path d="M4 21V3h14v5M8 7h6M8 11h2M8 15h1M4 21h7"/><circle cx="16" cy="15" r="4.5"/><path d="m19 18 3 3"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></symbol>
+  <symbol id="timing" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M10 2h4m-2 0v3m6 2 2-2"/></symbol>
+  <symbol id="activity" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+  <symbol id="match" viewBox="0 0 24 24"><path d="M4 5h16M4 11h12M4 17h5m4 0 3 3 6-7"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8Q12 12 12 13.5M12 17v.1"/></symbol>
+</svg>

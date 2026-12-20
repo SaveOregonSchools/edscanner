@@ -1,0 +1,28 @@
+[Unit]
+Description=EDSCANNER personal workspace provisioning
+Requires=edscanner-provision.socket
+After=edscanner-provision.socket network-online.target
+
+[Service]
+User=edscanner
+Group=edscanner
+WorkingDirectory=/opt/edscanner
+EnvironmentFile=/etc/edscanner/service.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=EDSCANNER_RECHECK_KEY_FILE=/run/edscanner-provision/recheck.key
+LoadCredential=recheck.key:/etc/edscanner/recheck.key
+RuntimeDirectory=edscanner-provision
+RuntimeDirectoryMode=0700
+UMask=0077
+LimitCORE=0
+ExecStartPre=/usr/bin/install -m 0600 %d/recheck.key /run/edscanner-provision/recheck.key
+ExecStart=/opt/edscanner/.venv/bin/python -m workspace.provisioner serve --history /var/lib/edscanner-provision/history.db
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/edscanner /var/lib/edscanner-provision
+InaccessiblePaths=-/run/edscanner
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import json
 import logging
 import re
@@ -705,6 +707,7 @@ def parse_finalsite_algolia_search_results(
             )
         }
         try:
+            jobs.checkpoint()
             response = session.post(
                 endpoint,
                 headers=headers,
@@ -1090,6 +1093,7 @@ def _save_profile_result(
     now = utc_now_iso()
     init_db(db_path)
     with connect_db(db_path) as conn:
+        jobs.checkpoint()
         if replace_existing:
             conn.execute("DELETE FROM district_search_profiles WHERE district_id = ?", (district_id,))
         cursor = conn.execute(
@@ -1579,6 +1583,7 @@ def discover_district_search_profile(
 
     test_results: list[dict[str, Any]] = []
     for candidate in candidates:
+        jobs.checkpoint()
         result = _test_candidate(candidate, district, discovery_base_url, test_query, session, settings, robots, provider_guess, debug_logger)
         test_results.append(result)
         if result["profile_status"] == "working" and result["confidence"] >= 80:
@@ -1742,6 +1747,7 @@ def search_with_district_profile(
                 outbound_query=outbound_query,
             )
             if profile.get("profile_status") == "requires_javascript":
+                jobs.checkpoint()
                 final_url, html = browser_render_search_results_page(search_url, settings)
                 status_code = 200
                 debug_log(debug_logger, "district_search_browser_rendered", district=district.get("agency_name"), url=search_url, final_url=final_url)

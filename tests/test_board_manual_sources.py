@@ -323,7 +323,10 @@ class ManualSourceRouteTests(unittest.TestCase):
 
         @app.context_processor
         def globals_for_templates():
-            return {"year": datetime.now().year, "db_path": str(self.db_path)}
+            return {
+                "year": datetime.now().year, "db_path": str(self.db_path),
+                "is_admin": True, "protected_mode": False, "csrf_token": lambda: "test",
+            }
 
         return app
 
@@ -352,7 +355,7 @@ class ManualSourceRouteTests(unittest.TestCase):
             flask_session["board_manual_source_csrf"] = token
         return {
             "district_id": self.district_id,
-            "csrf_token": token,
+            "manual_csrf_token": token,
             "confirm_district_identity": "1",
             **values,
         }

@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 from unittest.mock import patch
 
 import common
+import contract_discovery as contracts
 import profile_runs
 import run_workers
 import search_engine
@@ -71,6 +72,30 @@ class RunLedgerTests(unittest.TestCase):
                 "matched_terms": ["community schools"],
             }
         ]
+
+    def test_contract_recovery_skips_completed_items_and_duplicate_delivery(self):
+        run = contracts.create_contract_discovery_run(db_path=self.db_path, max_districts=2, force_rescan=True)
+        first, second = self.district_ids[:2]
+        with connect_db(self.db_path) as conn:
+            conn.executemany("INSERT INTO contract_run_items VALUES (?,?,?,?)",
+                             [(run, first, 0, "completed"), (run, second, 1, "queued")])
+        with patch.object(contracts, "discover_district_contracts", return_value=[]) as discover:
+            for _ in range(2):
+                contracts.execute_contract_discovery_run(run, db_path=self.db_path)
+        discover.assert_called_once()
+        self.assertEqual(discover.call_args.args[0]["id"], second)
+        with connect_db(self.db_path) as conn:
+            row = conn.execute("SELECT status,districts_processed FROM contract_discovery_runs WHERE id=?", (run,)).fetchone()
+        self.assertEqual(tuple(row), ("completed", 2))
+
+    def test_single_worker_process_lock_released_on_close(self):
+        with patch.object(common, "DB_PATH", self.db_path):
+            self.addCleanup(Path(str(self.db_path) + ".workers.lock").unlink, missing_ok=True)
+            with run_workers.reserve_workers():
+                with self.assertRaises(RuntimeError):
+                    run_workers.reserve_workers()
+            with run_workers.reserve_workers():
+                pass
 
     def test_search_run_freezes_only_explicit_district_ids(self) -> None:
         selected = [self.district_ids[2], self.district_ids[0]]

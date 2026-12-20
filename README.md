@@ -1,6 +1,6 @@
 # EdScanner
 
-EdScanner is a local Flask web application for importing public school district
+EdScanner is a Flask research console for importing public school district
 data, searching district websites with simple or structured queries, and
 monitoring public district records over time.
 
@@ -17,9 +17,25 @@ labor-agreement discovery workflow finds and keeps separate contract packages
 for each district bargaining unit. A School Boards module discovers public
 meeting portals, incrementally collects structured agendas and documents,
 preserves revisions, exposes cross-district full-text search, and can schedule
-selected working board sources for recurring checks. The two-column home screen
-is the application launcher, while the compact header provides Home, Help, and
-Settings.
+selected working board sources for recurring checks. Use the module directory, category filters or the
+`/` keyboard shortcut to find a tool. Switch between cards and a list.
+The header includes quick links to Search, Boards and Help.
+
+## Access modes
+
+Choose `EDSCANNER_ACCESS_MODE` explicitly. Blank or unknown values stop startup.
+
+- `standalone` provides every tool on a trusted personal computer. Run one
+  loopback server with no forwarding or remote access. UserMgr is unnecessary.
+  The Windows launcher selects this mode automatically.
+- `usermgr` requires the private proxy, verified app grant, live login checks
+  and first-visit workspace service. See [permissions, migration, deployment
+  and rollback](docs/deployment.md) before starting an existing installation.
+
+Keep the original data, downloads, logs, settings and browser cache together.
+Never start a personal server against a protected installation. The
+[personal example](.env.example) and [service example](deploy/service.env.example)
+contain placeholders. Preserve your existing private settings.
 
 ## Local Setup
 
@@ -33,7 +49,9 @@ pip install -r requirements.txt
 ## Run the App
 
 ```powershell
-py app.py
+$env:EDSCANNER_ACCESS_MODE="standalone"
+$env:EDSCANNER_HOST="127.0.0.1"
+python app.py
 ```
 
 Open:
@@ -42,9 +60,8 @@ Open:
 http://127.0.0.1:8765
 ```
 
-The app runs as a local development server on `127.0.0.1:8765` by default. Set
-`EDSCANNER_HOST` and `EDSCANNER_PORT` before starting the app to use a different
-bind address or port. Search jobs run
+The local server defaults to `127.0.0.1:8765`. Use `EDSCANNER_PORT` to change the port.
+Keep the loopback address. Search jobs run
 inside the same Flask process, so keep the app process running while queued or
 active searches are in progress. The browser page can be closed; the worker does
 not depend on the browser staying open.
@@ -85,8 +102,9 @@ HTTP.
 
 ## Pages
 
-- Home: a two-column, color-coded launcher for every application module, plus
-  database status and recent district searches.
+- The Research Console lists authorized modules, shared coverage and personal recent searches.
+- Search History lets you save, archive, restore, export and reuse website searches.
+  Reusing a search opens the form for review and does not start a job.
 - Help: task-oriented workflow guides, query instructions, status definitions,
   and a district/agency-type glossary.
 - Import Districts: retrieve and load district source files from `imports\`.
@@ -216,8 +234,9 @@ districts already have working built-in search profiles.
 
 `Crawler only` uses the built-in same-domain crawler. It does not require an API
 key. It starts with the district homepage and sitemap hints, and stores pages
-where the query appears in the title, headings, or body. By default EdScanner
-does not enforce `robots.txt`; set `EDSCANNER_RESPECT_ROBOTS=true` to opt back
+where the query appears in the title, headings, or body. The restricted User
+crawler always checks robots directives. Admin and standalone searches default
+to ignoring `robots.txt`; set `EDSCANNER_RESPECT_ROBOTS=true` to opt back
 into robots.txt checks.
 
 `Brave API first` sends one Brave Search API request per district using a
@@ -661,7 +680,7 @@ $env:EDSCANNER_RESPECT_ROBOTS="false"
 $env:EDSCANNER_FLASK_DEBUG="false"
 $env:EDSCANNER_HOST="127.0.0.1"
 $env:EDSCANNER_PORT="8765"
-$env:EDSCANNER_SECRET_KEY="optional-long-random-value-for-stable-sessions"
+$env:EDSCANNER_ACCESS_MODE="standalone"
 $env:BRAVE_SEARCH_API_KEY="..."
 $env:EDSCANNER_OLLAMA_ENDPOINTS='["http://server-name:11434","http://192.168.1.10:11434"]'
 $env:EDSCANNER_OLLAMA_MODEL="gemma4:12b"
@@ -749,11 +768,22 @@ Run compile checks:
 .\.venv\Scripts\python -m compileall -q app.py common.py import_districts.py search_engine.py site_search_discovery.py discover_search_profiles.py profile_runs.py run_workers.py contract_discovery.py ai_matcher.py guided_search board board_probe.py
 ```
 
-Run unit tests:
+Use a clean shell with no live database or provider overrides. Give the test
+process a fresh private state directory before importing any EdScanner modules.
 
 ```powershell
-.\.venv\Scripts\python -m unittest discover -s tests -v
+$env:EDSCANNER_STATE_DIR = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+$env:EDSCANNER_DB_PATH = Join-Path $env:EDSCANNER_STATE_DIR 'data/disposable.db'
+$env:EDSCANNER_ACCESS_MODE = 'standalone'
+$env:EDSCANNER_DISABLE_WORKER = '1'
+.\.venv\Scripts\python -B -m unittest discover -s tests -v
 ```
+
+For an additional browser test with Playwright Chromium already installed, set
+`EDSCANNER_BROWSER_TESTS=1` and run `python -B -m unittest tests.test_console_browser`.
+It intercepts requests using disposable Flask fixtures. See [protected-mode tests](docs/deployment.md#verification)
+for the separate UserMgr, Nginx and Linux socket checks. Close the test shell
+before using your real installation.
 
 The test suite includes local HTTP-server coverage for crawler mode, Brave API
 mode using a fake local endpoint, district search profile discovery and reuse,
@@ -817,7 +847,7 @@ project's trademark and branding notice.
   JavaScript and some interstitials, but challenges, CAPTCHAs, and authenticated
   portals are never bypassed.
 - `robots.txt` is enforced when `EDSCANNER_RESPECT_ROBOTS=true`; the default is
-  disabled consistently across existing and board collectors.
+  disabled for administrative and standalone collectors. The User crawler always checks it.
 - The crawler is intentionally conservative and uses per-run district and page
   caps.
 

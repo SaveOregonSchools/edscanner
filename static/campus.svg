@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1800 250" preserveAspectRatio="none">
+  <title>School buses at an Oregon public school in the morning light</title>
+  <defs>
+    <linearGradient id="sky" x2=".02" y2=".76">
+      <stop stop-color="#145779"/><stop offset=".48" stop-color="#55abb6"/>
+      <stop offset=".79" stop-color="#fbd69f"/><stop offset="1" stop-color="#fde7ba"/>
+    </linearGradient>
+    <linearGradient id="night">
+      <stop stop-color="#102b48"/><stop offset=".28" stop-color="#103453"/>
+      <stop offset=".40" stop-color="#103453" stop-opacity=".97"/>
+      <stop offset=".51" stop-color="#0d4566" stop-opacity=".57"/>
+      <stop offset=".62" stop-color="#125978" stop-opacity=".04"/>
+      <stop offset=".72" stop-color="#125978" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffe5a9"/><stop offset="1" stop-color="#ffca86" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rock" x2="0" y2="1">
+      <stop stop-color="#22537b"/><stop offset="1" stop-color="#86b5c6"/>
+    </linearGradient>
+    <linearGradient id="brick" x2=".1" y2="1">
+      <stop stop-color="#af6252"/><stop offset="1" stop-color="#723a3c"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".2" y2="1">
+      <stop stop-color="#224760"/><stop offset=".6" stop-color="#508898"/><stop offset="1" stop-color="#ebc489"/>
+    </linearGradient>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#ffda57"/><stop offset=".75" stop-color="#ffb219"/><stop offset="1" stop-color="#d86b0a"/>
+    </linearGradient>
+    <linearGradient id="road" x2="0" y2="1">
+      <stop stop-color="#467184"/><stop offset="1" stop-color="#0c344d"/>
+    </linearGradient>
+
+    <path id="fir" d="M-3 0v-12l-21 4 11-12-8 2 12-17-11 5 11-15-6 1 10-15-10 6 8-14-3-1 8-20 2-17 4 24 5 13-4-2 8 18-6-3 10 15-7-4 11 17-10-5 11 15-9-4L24-8 3-12V0Z"/>
+    <g id="stand">
+      <use xlink:href="#fir" transform="scale(.52 .78)"/>
+      <use xlink:href="#fir" transform="translate(14) scale(.65 .56)"/>
+      <use xlink:href="#fir" transform="translate(31) scale(.68 .94)"/>
+      <use xlink:href="#fir" transform="translate(52) scale(.72 .64)"/>
+      <use xlink:href="#fir" transform="translate(65) scale(.58 .85)"/>
+      <use xlink:href="#fir" transform="translate(76) scale(.49 .53)"/>
+      <use xlink:href="#fir" transform="translate(88) scale(.68 .75)"/>
+    </g>
+    <g id="grove">
+      <use xlink:href="#stand"/>
+      <use xlink:href="#stand" transform="translate(106) scale(.92 .77)"/>
+      <use xlink:href="#stand" transform="translate(199) scale(1.1 1.18)"/>
+    </g>
+    <g id="maple">
+      <path fill="currentColor" d="M-15-30q-17 6-23-9-12-1-11-14-6-14 6-22-3-14 15-18-2-12 11-15 4-12 20-9 13-7 22 9 17-1 17 18 12 5 8 20 13 15-1 24 0 14-17 13-8 13-22 7Z"/>
+      <path fill="#062e44" opacity=".48" d="M-15-30q-17 6-23-9-12-1-11-14-6-14 6-22-3-14 15-18-2-12 11-15l7 2q-6 6-4 15-17 1-16 22 5-7 20-4 3-9 18-7-12 9-7 19 16-2 20 6 6-6 14-3 11 0 15-12 12 15-1 24 0 14-17 13-8 13-22 7Z"/>
+      <path fill="#ffcf68" opacity=".36" d="M-17-108q4-12 20-9 13-7 22 9 17-1 17 18 12 5 8 20-3-14-16-13 1-11-12-11-3-10-12-6-10-11-27-8Z"/>
+      <path fill="#0b3746" opacity=".25" d="M-4-78q8-7 19-2-7 4-7 12 8-5 16-1-11 1-13 10L0-61Zm-7-20q-12 4-9 17-7-1-15 4 3-11 14-10 0-9 10-11Z"/>
+      <path fill="#103548" d="M-6 1l3-43-20-18 18 10-5-32 9 28 15-30-9 30 24-16-25 25 3 46Z"/>
+    </g>
+    <!-- Three bays of classroom windows, with stone lintels and sills. -->
+    <g id="bay">
+      <path fill="#442f37" d="M0 0h43v32H0z"/>
+      <path fill="url(#glass)" d="M3 2h37v27H3z"/>
+      <path fill="#ffedbb" opacity=".34" d="M17 2h12L12 29H3v-4zm16 0h3L19 29h-3Z"/>
+      <path fill="#12374b" d="M3 10h37v2H3zm11-9h2v29h-2zm13 0h2v29h-2Z"/>
+      <path fill="#f0c99a" d="M-2-3h47v3H-2zm0 34h47v3H-2z"/>
+    </g>
+    <g id="floor">
+      <use xlink:href="#bay"/><use xlink:href="#bay" x="58"/><use xlink:href="#bay" x="116"/>
+    </g>
+    <g id="wing">
+      <path fill="url(#brick)" d="M0 0h185v104H0z"/>
+      <path fill="#5b3741" d="M0 0h185v7H0zm0 50h185v3H0z"/>
+      <path fill="#f2ce9e" d="M-5-3h192v5H-5zM0 47h185v3H0z"/>
+      <path fill="#264655" d="M-6-7h194v4H-6z"/>
+      <path fill="#773e40" d="M59 7h9v40h-9zm58 0h9v40h-9zM59 53h9v44h-9zm58 0h9v44h-9z"/>
+      <path fill="#e69b72" d="M66 7h2v40h-2zm58 0h2v40h-2zM66 53h2v44h-2zm58 0h2v44h-2z"/>
+      <use xlink:href="#floor" x="12" y="12"/>
+      <use xlink:href="#floor" x="12" y="60"/>
+    </g>
+    <g id="column">
+      <path fill="#d19a70" d="M-8 0H8v7H6v46h2v6H-8v-6h2V7h-2z"/>
+      <path fill="#ffe1a9" d="M-8 0H8v4H-8zm6 7h8v46h-8zm-2 46H8v6H-4z"/>
+      <path fill="#9f5c45" d="M-6 7H6v3H-6Z"/>
+    </g>
+    <g id="door">
+      <path fill="#d6794c" d="M0 0h24v37H0z"/>
+      <path fill="url(#glass)" d="M2 2h9v25H2zm11 0h9v25h-9z"/>
+      <path fill="#ffe3a7" d="M2 21h9v2H2zm11 0h9v2h-9z"/>
+    </g>
+    <g id="wheel">
+      <circle r="14" fill="#0a2232"/>
+      <circle r="9" fill="#59727a"/>
+      <circle r="7" fill="#14343e"/>
+      <circle r="3.5" fill="#d2c89e"/>
+    </g>
+    <g id="bus">
+      <ellipse cx="126" cy="86" rx="147" ry="5" fill="#082939"/>
+      <path fill="#092739" d="M2 63h243v12H2zm67 9a12 14 0 1 1-24 0zm168 0a12 14 0 1 1-24 0Z"/>
+      <!-- Passenger side and folding doors -->
+      <g transform="matrix(1 -.024 0 1 0 5)">
+        <path fill="url(#paint)" d="M0 65V10Q0 0 12 0h177v67H0z"/>
+        <path fill="#ffe88e" d="M2 5q2-5 10-5h177v4H9Z"/>
+        <path fill="#183444" d="M0 9h192v3H0zm4 4h146v24H4zM0 39h194v4H0zm0 13h193v3H0zm0 6h193v3H0zm-2 6h193v5H-2z"/>
+        <path fill="url(#glass)" d="M7 15h140v19H7z"/>
+        <path fill="#d2eddf" opacity=".43" d="M28 15h20L33 34H13zm27 0h7L47 34h-7zm50 0h26l-15 19H90Z"/>
+        <path stroke="#132f3d" stroke-width="2" d="M7 21h140"/>
+        <path stroke="#ffbc25" stroke-width="3.5" d="M21 12v26m16-26v26m16-26v26m16-26v26m16-26v26m16-26v26m16-26v26m16-26v26"/>
+        <path fill="#142e38" d="M152 12h27v56h-27Z"/>
+        <path fill="url(#glass)" d="M155 15h9v23h-9zm12 0h9v23h-9zm-12 26h9v21h-9zm12 0h9v21h-9z"/>
+        <path fill="#1c3944" d="M75 46h39v3H75z"/>
+        <path fill="#c74832" d="M0 43h5v7H0zm0 12h5v5H0z"/>
+      </g>
+      <!-- Windshield, mirrors and hood -->
+      <path fill="url(#paint)" d="M180 67V9q0-9 10-9h38q8 0 9 9l3 27 12 7 1 24Z"/>
+      <path fill="#ffec9c" d="M181 5q2-5 9-5h38q6 0 8 5l-9-2h-37Z"/>
+      <path fill="#153448" d="M183 12h50l4 25h-54z"/>
+      <path fill="url(#glass)" d="M186 15h44l3 19h-47Z"/>
+      <path fill="#b9e2df" opacity=".6" d="M197 15h10l-13 19h-8v-3zm21 0h4l-13 19h-4Z"/>
+      <path fill="#102c3c" d="M207 14h2v22h-2zm-13-9h30v4h-30zm-11 0h9v5h-9zm43 0h9v5h-9z"/>
+      <path stroke="#ec5232" stroke-width="3" d="M184 7.5h4m42 0h4"/>
+      <path fill="none" stroke="#0a2b39" stroke-width="2.5" d="M186 18l-12 2v12m61-14 11 3v11"/>
+      <path fill="#0a2b39" d="M171 21h7v12h-7zm72 0h6v12h-6z"/>
+      <path fill="#ffdd62" d="m193 38 46-1 13 7h-50Z"/>
+      <path fill="#e38512" d="m193 38 9 6v20h-8z"/>
+      <path fill="#183339" d="M212 46h28v17h-28z"/>
+      <path stroke="#71867e" stroke-width="1.5" d="M214 49h24m-24 4h24m-24 4h24m-24 4h24"/>
+      <path fill="#fff7cd" d="M200 51h9v6h-9zm43 0h8v6h-8z"/>
+      <path fill="#0e2938" d="M197 64h59v7h-59zm-179 8a18 18 0 0 1 36 0zm150-4a18 18 0 0 1 36 0Z"/>
+      <path fill="#efbf56" d="M221 65h11v5h-11z"/>
+      <use xlink:href="#wheel" x="36" y="72"/>
+      <use xlink:href="#wheel" x="186" y="72"/>
+    </g>
+  </defs>
+
+  <!-- Morning light over the Cascades -->
+  <path fill="url(#sky)" d="M0 0h1800v250H0z"/>
+  <ellipse cx="1480" cy="89" rx="290" ry="155" fill="url(#glow)"/>
+  <circle fill="#fff1bb" cx="1480" cy="80" r="34"/>
+  <path fill="#fff5d3" opacity=".52" d="m777 72 135-8 62 3 54 5zm140-40 65-4 49 4zm298 28 113-7 48 2 62 5zm133-35 50-4 41 4zm145 31 91-7 91 6-91-2zm-423 31 154-4 61 5Z"/>
+  <path fill="#7fb2bc" d="m620 127 93-54 49-6 20 7 29-11 40 17 35 6 58 34 95 3 210-42 19 4 25-9 65 9 18-10 37 8 30 13 80-4 25-17 35-7 20-14 65 10 36-14 24 4 92-23v200H620Z"/>
+  <path fill="url(#rock)" d="m892 124 62-11 59-22 17-4 29-12 25-17 13-4 10-12 10-2 7-9 8 1 6-6 11 3 11 13 11 5 20 19 23 8 8 7 23 7 22 12 77 24Z"/>
+  <path fill="#b7d6de" d="m974 109 39-18 17-4 29-12 25-17 13-4 10-12 10-2 7-9 8 1 6-6 11 3 11 13 11 5 20 19 23 8 8 7 23 7 22 12-50-12-19-11-15 1-25-19 5 12-23-29-7 27-6-18-23 23 9-20-40 23 9-11-23 18-31 7-12 8Z"/>
+  <path fill="#ffe5bd" d="m1107 42 10-2 7-9 8 1 6-6 11 3 11 13 11 5 20 19 23 8 8 7-32-10-23-16-11-4 5 8-19-24-6 5-1-6-19 13 5-7Z"/>
+  <path fill="#306080" d="m1010 109 42-18 29-9 9-9 30-20-10 17-24 21 6-12-25 13zm83-6 24-30 6-4 15-33 3 20 20 31-17-12-3-10-8 14-6-11-3 13zm71-40 25 20 23 10-26-4Z"/>
+  <path fill="#327486" d="m645 77 56 9 29 11 58-7 37 5 56 21 41 9 76 7 133-36 53 6 35-11 33 3 84 23 119-9 60-14 66 4 83-21 136-40v194H645z"/>
+  <path fill="#17516a" d="m600 93 139 11 86 24 52-12 58 28 127-20 112 15 85 23 322-31 76-41 143-24v173H600z"/>
+  <g fill="#123d55">
+    <use xlink:href="#grove" transform="translate(715 111) skewY(10) scale(.83 .5)"/>
+    <use xlink:href="#grove" transform="translate(925 157) skewY(-7) scale(.76 .46)"/>
+    <use xlink:href="#grove" transform="translate(1522 146) skewY(-11) scale(1 .84)"/>
+    <use xlink:href="#stand" transform="translate(983 185) scale(1.14 1.16)"/>
+    <use xlink:href="#stand" transform="translate(1560 191) scale(1.63 1.38)"/>
+  </g>
+  <path fill="#143f53" d="M440 146q402-72 623 11l737-33v106H440z"/>
+  <g fill="none" stroke="#134663" stroke-width="2.5" stroke-linecap="round">
+    <path d="M996 43q6-1 10 5 3-6 10-6m10-17q5 0 8 4 3-5 8-5m4 16q5-1 8 4 3-5 8-5"/>
+  </g>
+
+  <!-- Two classroom wings around the school's main entrance -->
+  <path fill="#5e383e" d="M1070 112l34-21h488l34 21v75h-556z"/>
+  <use xlink:href="#wing" transform="translate(1100 96) skewY(-3)"/>
+  <use xlink:href="#wing" transform="translate(1598 96) scale(-1 1) skewY(-3)"/>
+  <path fill="#493340" d="M1258 85h184v104h-184z"/>
+  <path fill="url(#brick)" d="M1269 80h162v108h-162z"/>
+  <path fill="#f6c890" d="M1264 82h172v7h-172zm5 32h162v3h-162z"/>
+  <path fill="#173a4c" d="m1251 79 99-42 99 42v6h-198Z"/>
+  <path fill="#ffdfa8" d="m1255 82 95-39 95 39Z"/>
+  <path fill="#a05343" d="m1277 78 73-29 73 29Z"/>
+  <circle cx="1350" cy="68" r="12.5" fill="#173a4c"/>
+  <circle cx="1350" cy="68" r="10" fill="#ffe9b2"/>
+  <path fill="none" stroke="#143747" stroke-width="2.5" d="m1344 71 6-3 2-8"/>
+  <text x="1351" y="108" fill="#ffe5b7" font-family="Arial, sans-serif" font-size="15.5" font-weight="bold" letter-spacing="1.7" text-anchor="middle">PUBLIC SCHOOL</text>
+  <path fill="#153449" d="M1277 124h146v62h-146Z"/>
+  <use xlink:href="#door" x="1306" y="146"/><use xlink:href="#door" x="1338" y="146"/><use xlink:href="#door" x="1370" y="146"/>
+  <path fill="url(#glass)" d="M1306 133h24v10h-24zm32 0h24v10h-24zm32 0h24v10h-24z"/>
+  <path fill="#142f43" d="M1258 117h184v7h-184z"/>
+  <path fill="#ffe3ac" d="M1261 123h178v4h-178z"/>
+  <use xlink:href="#column" x="1280" y="127"/><use xlink:href="#column" x="1297" y="127"/>
+  <use xlink:href="#column" x="1403" y="127"/><use xlink:href="#column" x="1420" y="127"/>
+  <path fill="#e0ba89" d="M1461 32h3v159h-3z"/>
+  <circle fill="#ffe2a4" cx="1462.5" cy="32" r="3"/>
+  <g transform="translate(1464 36) skewY(-7)">
+    <path fill="#ffeaba" d="M0 0q12-3 23 1t24 0v25q-13 4-24 0T0 25Z"/>
+    <path stroke="#c65842" stroke-width="2.55" fill="none" d="M0 1q12-3 23 1t24 0M0 5q12-3 23 1t24 0M0 9q12-3 23 1t24 0M0 13q12-3 23 1t24 0M0 17q12-3 23 1t24 0M0 21q12-3 23 1t24 0M0 25q12-3 23 1t24 0"/>
+    <path fill="#164364" d="M0-1q10-3 21 1v15q-10-3-21 0Z"/>
+    <path stroke="#ffeaca" stroke-width="1.5" stroke-dasharray="1.5 2.5" d="M2 2h18M4 6h15M2 10h18"/>
+  </g>
+
+  <!-- Tree-lined approach and granite steps -->
+  <path fill="#306453" d="M700 181h1100v46H700Z"/>
+  <path fill="#7e9852" d="M978 193q136-16 421-4t368-1v14H978z"/>
+  <path fill="#e8c997" d="M1267 183h166l15 14 33 9h-262l34-9Z"/>
+  <path stroke="#72534e" stroke-width="2.5" d="M1266 186h168m-172 5h176m-181 5h186"/>
+  <use xlink:href="#maple" transform="translate(1062 184) scale(1.24 1.05)" color="#59945d"/>
+  <use xlink:href="#maple" transform="translate(1178 180) scale(.57 .61)" color="#bd7e37"/>
+  <use xlink:href="#maple" transform="translate(1544 184) scale(.77 .81)" color="#6e9044"/>
+  <use xlink:href="#maple" transform="translate(1631 183) scale(1.05 1.12)" color="#cc8033"/>
+  <g fill="#0b3247">
+    <use xlink:href="#stand" transform="translate(858 197) scale(1.4 1.72)"/>
+    <use xlink:href="#fir" transform="translate(991 198) scale(1.54 1.49)"/>
+    <use xlink:href="#stand" transform="translate(1696 195) scale(1.7 1.96)"/>
+  </g>
+  <path fill="#143d43" d="M1140 191q20-20 43-11 22-22 45-7 12-18 27-8 19 1 19 22zm285-4q8-20 24-16 15-20 32-4 28-9 36 24Z"/>
+  <path fill="#437755" d="M1242 163q5-5 13 2 19 1 19 22l-3-5q-2-10-11-9-2-8-18-10zm183 24q8-20 24-16 15-20 32-4-17-6-26 10-20-3-30 10Z"/>
+  <path fill="#b9ba97" d="M680 205q418-8 1120-1v8H680Z"/>
+  <path fill="url(#road)" d="M600 209q641-9 1200-1v42H600Z"/>
+  <path fill="#abbbab" opacity=".58" d="m1260 210 175-1-54 5zm-106 29 178-3-33 3zm176-11 161-6-33 5z"/>
+  <path fill="#f8cc75" d="m820 243 259-2 19 4H810zm548-2 231-2 16 4-257 2z"/>
+  <use xlink:href="#bus" transform="translate(1661 149) scale(-.79 .79)"/>
+  <use xlink:href="#bus" transform="translate(982 141) scale(1.08)"/>
+  <g fill="#082839">
+    <use xlink:href="#fir" transform="translate(1740 235) scale(2 2.2)"/>
+    <use xlink:href="#fir" transform="translate(1783 232) scale(1.84 1.68)"/>
+    <path d="M1800 250h-208l96-26q-8-13 10-17-7-17 13-22 4-23 27-16l62 19ZM981 250H630v-81l235-4q25-23 40 8 15-4 20 15 13-2 10 8 18-3 18 15l-8 9 62 22Z"/>
+  </g>
+  <path fill="url(#night)" d="M0 0h1800v250H0z"/>
+</svg>

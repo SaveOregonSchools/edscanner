@@ -7,6 +7,8 @@ temporary database and deterministic fakes.
 
 from __future__ import annotations
 
+import job_access as jobs
+
 import json
 import secrets
 import sqlite3
@@ -440,6 +442,7 @@ def create_session(
                 debug_log_path,
             ),
         )
+        jobs.record(conn, jobs.GUIDED, int(cursor.lastrowid))
         return int(cursor.lastrowid)
 
 
@@ -463,6 +466,9 @@ def list_sessions(
 ) -> list[dict[str, Any]]:
     clauses: list[str] = []
     params: list[Any] = []
+    owned, owner_args = jobs.scope(jobs.GUIDED)
+    clauses.append(owned)
+    params.extend(owner_args)
     status_values = [str(value) for value in statuses or []]
     if any(value not in GUIDED_SEARCH_STATUSES for value in status_values):
         raise ValueError("Unsupported Guided Search status filter.")
@@ -571,6 +577,8 @@ def transition_session(
             raise InvalidStatusTransitionError(
                 f"Guided Search session {session_id} has a pending cancellation request."
             )
+        if current_status not in GUIDED_SEARCH_ACTIVE_STATUSES and new_status in GUIDED_SEARCH_ACTIVE_STATUSES:
+            jobs.resume_guided(conn, session_id)
         prepared["stage"] = stage or new_status
         if new_status == "queued" and not current["queued_at"]:
             prepared["queued_at"] = now

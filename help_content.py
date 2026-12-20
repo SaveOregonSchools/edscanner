@@ -45,6 +45,15 @@ HELP_TOPICS: "OrderedDict[str, dict[str, Any]]" = OrderedDict(
                 ],
                 "sections": [
                     {
+                        "title": "Your Research Console",
+                        "paragraphs": [
+                            "Search the module directory by keyword or choose a category. Press / to focus the search box. Open Search History to save, archive or reuse website queries. Reuse opens a preview so you can check the scope before starting a new run.",
+                            "Standalone installations provide all tools locally. On a UserMgr installation your role appears in the account menu. User access includes shared public records and your private research. Admins manage imports, providers, Guided Search, acquisition and recurring board schedules. Administrative access does not open other people's research.",
+                            "User website searches cover HTML and plain text, up to three districts and five pages each. Use at most 250 characters and one * wildcard. One job can run at a time with up to six starts per hour and a shared hourly limit of 30. Filter large board exports to 25,000 rows or fewer.",
+                            "Leaving the page is safe. Keep your UserMgr login active while your work runs. If access expires or cannot be verified, jobs stop at a checkpoint. Completed work is preserved. Scheduled board syncs continue independently.",
+                        ],
+                    },
+                    {
                         "title": "Which steps are required?",
                         "paragraphs": [
                             "District import is the foundation for every district-based module.",
