@@ -17,6 +17,7 @@ from guided_search.models import SearchPlan
 
 
 os.environ["EDSCANNER_DISABLE_WORKER"] = "1"
+os.environ["EDSCANNER_ACCESS_MODE"] = "standalone"
 
 
 def _valid_plan() -> SearchPlan:
@@ -75,6 +76,9 @@ class GuidedSearchRouteTests(unittest.TestCase):
             self.app_module = sys.modules["app"]
         self.app_module.app.config.update(TESTING=True, SECRET_KEY="guided-route-tests")
         self.client = self.app_module.app.test_client()
+        self.client.get("/")
+        with self.client.session_transaction() as session:
+            self.csrf = session["csrf"]
 
     def tearDown(self) -> None:
         self.imports_patch.stop()
@@ -151,6 +155,7 @@ class GuidedSearchRouteTests(unittest.TestCase):
             response = self.client.post(
                 "/guided-search/",
                 data={
+                    "csrf_token": self.csrf,
                     "objective": objective,
                     "states": ["OR"],
                     "agency_types": ["Regular", "Charter"],
@@ -211,7 +216,7 @@ class GuidedSearchRouteTests(unittest.TestCase):
 
         queued: list[int] = []
         with patch("guided_search.web.enqueue_guided_search", side_effect=queued.append):
-            started = self.client.post(f"/guided-search/{session_id}/start", follow_redirects=False)
+            started = self.client.post(f"/guided-search/{session_id}/start", data={"csrf_token": self.csrf}, follow_redirects=False)
         self.assertEqual(started.status_code, 302)
         self.assertEqual(queued, [session_id])
         self.assertEqual(storage.get_session(session_id, self.db_path)["status"], "queued")
@@ -227,6 +232,7 @@ class GuidedSearchRouteTests(unittest.TestCase):
             response = self.client.post(
                 "/guided-search/",
                 data={
+                    "csrf_token": self.csrf,
                     "objective": "Find community school programs.",
                     "states": ["NOT-A-STATE"],
                     "max_districts": "10",

@@ -5,10 +5,13 @@
 {% block content %}
   <section class="page-heading">
     <div>
-      <h2>Labor Agreement Discovery</h2>
-      <p class="status-note">Find and keep separate agreement packages for every district bargaining unit.</p>
+      {{ heading('document', ('Labor Agreement Discovery' if is_admin else 'Labor Agreements')) }}
+      <p class="status-note">Browse public agreement packages by district and bargaining unit.</p>
     </div>
-    <a class="button-link" href="{{ url_for('help_topic_page', slug='contracts') }}">How contract discovery works</a>
+    <div class="action-row">
+      <a class="button-link" href="{{ url_for('help_topic_page', slug='contracts') }}">How contract discovery works</a>
+      {% if is_admin %}<a class="button-link primary" href="#discovery">Discover contracts</a>{% endif %}
+    </div>
   </section>
 
   <section class="stat-grid compact">
@@ -20,8 +23,53 @@
     <div class="stat"><span class="stat-label">Needs review</span><strong>{{ totals.needs_review|fmt_int }}</strong></div>
   </section>
 
-  <section class="tool-surface">
-    <form method="post" action="{{ url_for('contracts_page') }}" class="search-form">
+  <section class="tool-surface" id="archive">
+    <form method="get" class="archive-form" action="{{ url_for('contracts_page', _anchor='archive') }}">
+      <div>
+        <label for="archive-query">District, document, bargaining unit or union</label>
+        <input type="search" id="archive-query" name="q" value="{{ archive_query }}" maxlength="120">
+      </div>
+      <button type="submit">Search agreements</button>
+    </form>
+    <p class="field-note">Results include unreviewed documents. Check the source and the date of each assessment before relying on its status.</p>
+    {% if archive_rows %}
+      <div class="table-scroll" tabindex="0">
+        <table>
+          <thead><tr><th>District</th><th>Unit</th><th>Document</th><th>Package status</th><th>Archive</th></tr></thead>
+          <tbody>
+            {% for item in archive_rows %}
+              <tr>
+                <td>{{ item.district_name }} ({{ item.state }})</td>
+                <td>{{ item.bargaining_unit_name or item.bargaining_unit_type }}{% if item.union_name %}<div class="status-note">{{ item.union_name }}</div>{% endif %}</td>
+                <td><a href="{{ public_link(item.url) }}" target="_blank" rel="noopener noreferrer">{{ item.title or item.document_type }}</a></td>
+                <td>{{ item.agreement_status|replace('_', ' ') }} · {{ item.review_status|replace('_', ' ') }}<div class="status-note">As of {{ item.current_as_of }}</div></td>
+                <td>
+                  {% if item.local_copy %}<a href="{{ url_for('archived_contract_document', document_id=item.id) }}">Local copy</a>{% endif %}
+                  {% if item.text_copy %}<a href="{{ url_for('archived_contract_text', document_id=item.id) }}">Text</a>{% endif %}
+                  {% if item.archived_at %}<div class="status-note">{{ item.archived_at|fmt_dt }}</div>{% endif %}
+                  {% if not item.local_copy and not item.text_copy %}Source only{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No agreement documents found.</p>
+    {% endif %}
+    {% if archive_page > 1 or archive_has_next %}
+      <nav class="pagination" aria-label="Agreement pages">
+        {% if archive_page > 1 %}<a class="button-link" href="{{ url_for('contracts_page', q=archive_query, page=archive_page-1, _anchor='archive') }}">Previous</a>{% endif %}
+        <span>Page {{ archive_page }}</span>
+        {% if archive_has_next %}<a class="button-link" href="{{ url_for('contracts_page', q=archive_query, page=archive_page+1, _anchor='archive') }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+
+  {% if is_admin %}
+  <section class="tool-surface" id="discovery">
+    <h2>Discover Contracts</h2>
+    <form method="post" action="{{ url_for('contracts_page') }}" class="search-form">{{ csrf_field() }}
       <div>
         <label for="states">States</label>
         <select id="states" name="states" multiple size="8">
@@ -98,7 +146,7 @@
   <section class="content-section">
     <h2>Recent Runs</h2>
     {% if recent_runs %}
-      <table>
+      <div class="table-scroll" tabindex="0"><table>
         <thead><tr><th>Run</th><th>Status</th><th>Progress</th><th>Skipped recent</th><th>Packages</th><th>Documents</th><th>Archive</th><th>AI</th><th>Started</th></tr></thead>
         <tbody>
           {% for run in recent_runs %}
@@ -115,7 +163,7 @@
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     {% else %}
       <p class="empty">No contract discovery runs yet.</p>
     {% endif %}
@@ -124,7 +172,7 @@
   <section class="content-section">
     <h2>District Scan Status</h2>
     {% if district_scan_statuses %}
-      <table>
+      <div class="table-scroll" tabindex="0"><table>
         <thead><tr><th>District</th><th>Last result</th><th>Last successful scan</th><th>Packages</th><th>Documents</th><th>Contract timing</th><th>Run</th></tr></thead>
         <tbody>
           {% for scan in district_scan_statuses %}
@@ -139,9 +187,10 @@
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     {% else %}
       <p class="empty">No districts have completed a contract scan yet.</p>
     {% endif %}
   </section>
+  {% endif %}
 {% endblock %}

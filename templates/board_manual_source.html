@@ -6,7 +6,7 @@
   <section class="page-heading">
     <div>
       <p class="eyebrow">School Board Monitoring</p>
-      <h2>Add or Correct a Board Source</h2>
+      {{ heading('activity', 'Add or Correct a Board Source') }}
       <p class="page-description">{{ district.agency_name }} · {{ district.state }}</p>
     </div>
     <div class="action-row">
@@ -26,9 +26,9 @@
   {% endif %}
 
   <section class="tool-surface">
-    <form method="post" class="search-form">
+    <form method="post" class="search-form">{{ csrf_field() }}
       <input type="hidden" name="district_id" value="{{ district.id }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="manual_csrf_token" value="{{ manual_csrf_token }}">
       <div class="full">
         <label for="source_url">Public board source URL</label>
         <input id="source_url" name="source_url" type="url" maxlength="2048" required autocomplete="url" placeholder="https://meetings.boardbook.org/Public/Organization/2413" value="{{ submitted_url }}">
@@ -61,7 +61,7 @@
   <section class="content-section">
     <h2>Source History</h2>
     <p class="status-note">The active source is used for syncing. Earlier and unverified links remain here for auditing and correction.</p>
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0">
       <table>
         <thead><tr><th>Use</th><th>Platform</th><th>Status</th><th>Confidence</th><th>Public source</th><th>Last checked</th><th>Message</th></tr></thead>
         <tbody>
@@ -71,7 +71,7 @@
               <td>{{ row.platform|replace('_', ' ')|title }}</td>
               <td><span class="status {{ row.source_status }}">{{ row.source_status }}</span></td>
               <td>{{ "%.0f"|format(row.confidence or 0) }}%</td>
-              <td><a href="{{ row.source_url }}" target="_blank" rel="noopener">Open source</a><div class="source-url">{{ row.source_url }}</div></td>
+              <td><a href="{{ public_link(row.source_url) }}" target="_blank" rel="noopener noreferrer">Open source</a><div class="source-url">{{ row.source_url }}</div></td>
               <td>{{ row.last_checked_at|fmt_dt }}</td>
               <td>{{ row.error_message or '' }}</td>
             </tr>

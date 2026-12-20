@@ -3,7 +3,7 @@
 {% block title %}Search Board Records - EdScanner{% endblock %}
 
 {% block content %}
-  <section class="page-heading"><div><h2>Search Board Records</h2><p class="status-note">Search meeting titles, structured agenda items, motions, votes, minutes, and extracted documents.</p></div>{% if query %}<div class="action-row"><div class="metric-inline"><span>Results</span><strong>{{ total|fmt_int }}</strong></div><a class="button-link" href="{{ export_url }}">Export results CSV</a></div>{% endif %}</section>
+  <section class="page-heading"><div>{{ heading('filer', 'Search Board Records') }}<p class="status-note">Search meeting titles, structured agenda items, motions, votes, minutes, and extracted documents.</p></div>{% if query %}<div class="action-row"><div class="metric-inline"><span>Results</span><strong>{{ total|fmt_int }}</strong></div><a class="button-link" href="{{ export_url }}">Export results CSV</a></div>{% endif %}</section>
   {% include "_board_nav.html" %}
   <section class="tool-surface"><form method="get" class="search-form">
     <div class="wide"><label for="q">Keywords or quoted phrase</label><input id="q" name="q" value="{{ query }}" required placeholder='community schools or "cell phone policy"'></div>
@@ -19,7 +19,7 @@
     {% for row in rows %}<article class="search-hit">
       <div class="search-hit-heading"><div><h3><a href="{{ url_for('boards.meeting_detail', meeting_id=row.meeting_id) }}{% if row.document_id %}#document-{{ row.document_id }}{% elif row.agenda_item_id %}#agenda-item-{{ row.agenda_item_id }}{% endif %}">{{ row.title or row.meeting_title or 'Board record' }}</a></h3><p>{{ row.agency_name }} · {{ row.state }} · {{ row.meeting_date }} · {{ row.platform }}</p></div><span class="status">{{ row.entity_type }}</span></div>
       <p class="snippet">{{ row.excerpt }}</p>
-      <p class="source-links"><a href="{{ row.source_url }}" target="_blank" rel="noopener">Original public source</a> · Retrieved {{ row.retrieved_at|fmt_dt }}{% if row.changed %} · <span class="status warn">Source changed</span>{% endif %}</p>
+      <p class="source-links"><a href="{{ public_link(row.source_url) }}" target="_blank" rel="noopener noreferrer">Original public source</a> · Retrieved {{ row.retrieved_at|fmt_dt }}{% if row.changed %} · <span class="status warn">Source changed</span>{% endif %}</p>
     </article>{% else %}<p class="empty">No collected board records match this search.</p>{% endfor %}
     {% if pages > 1 %}<nav class="pagination">{% if page > 1 %}<a class="button-link" href="{{ page_url(page - 1) }}">Previous</a>{% endif %}<span>Page {{ page }} of {{ pages }}</span>{% if page < pages %}<a class="button-link" href="{{ page_url(page + 1) }}">Next</a>{% endif %}</nav>{% endif %}
   </section>{% endif %}

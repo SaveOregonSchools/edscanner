@@ -12,7 +12,7 @@ from urllib.parse import urlparse, urlunparse
 
 
 LOGGER = logging.getLogger(__name__)
-APP_ROOT = Path(__file__).resolve().parent
+APP_ROOT = Path(os.environ.get("EDSCANNER_STATE_DIR") or Path(__file__).resolve().parent).resolve()
 DATA_DIR = APP_ROOT / "data"
 IMPORTS_DIR = APP_ROOT / "imports"
 EXPORTS_DIR = APP_ROOT / "exports"
@@ -329,16 +329,19 @@ def current_db_path() -> str:
 
 class ClosingConnection(sqlite3.Connection):
     def __exit__(self, exc_type, exc_value, traceback):
-        result = super().__exit__(exc_type, exc_value, traceback)
-        self.close()
-        return result
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
 
 
 def connect_db(db_path: Path | str | None = None) -> sqlite3.Connection:
     ensure_directories()
     path = Path(db_path or DB_PATH).expanduser().resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, check_same_thread=False, factory=ClosingConnection)
+    protected = os.getenv("EDSCANNER_ACCESS_MODE") == "usermgr"
+    target = path.as_uri() + "?mode=rw" if protected else path
+    conn = sqlite3.connect(target, uri=protected, check_same_thread=False, factory=ClosingConnection)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute("PRAGMA busy_timeout = 5000;")
@@ -350,6 +353,11 @@ def init_db(db_path: Path | str | None = None) -> None:
     with connect_db(db_path) as conn:
         conn.executescript(
             """
+            CREATE TABLE IF NOT EXISTS local_preferences (
+                run_id INTEGER PRIMARY KEY, saved INTEGER NOT NULL DEFAULT 0,
+                archived INTEGER NOT NULL DEFAULT 0
+            );
+
             CREATE TABLE IF NOT EXISTS districts (
                 id INTEGER PRIMARY KEY,
                 source_file TEXT,
@@ -793,6 +801,14 @@ def init_db(db_path: Path | str | None = None) -> None:
                 finished_at TEXT,
                 error_message TEXT,
                 debug_log_path TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS contract_run_items (
+                run_id INTEGER NOT NULL REFERENCES contract_discovery_runs(id),
+                district_id INTEGER NOT NULL REFERENCES districts(id),
+                ordinal INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'queued',
+                PRIMARY KEY(run_id, district_id)
             );
 
             CREATE TABLE IF NOT EXISTS district_contract_packages (
@@ -1542,14 +1558,8 @@ def collect_db_stats(db_path: Path | str | None = None) -> dict[str, Any]:
             FROM districts
             """
         ).fetchone()
-        latest_run = conn.execute(
-            """
-            SELECT id, query_text, status, started_at, finished_at
-            FROM search_runs
-            ORDER BY id DESC
-            LIMIT 1
-            """
-        ).fetchone()
+        import job_access
+        latest_run = next(iter(job_access.recent(conn, job_access.SEARCH, 1)), None)
         board_row = conn.execute(
             """
             SELECT

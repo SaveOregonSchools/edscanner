@@ -4,10 +4,13 @@
 
 {% block content %}
   <section class="page-heading">
-    <h2>Search</h2>
-    <div class="metric-inline">
-      <span>Matching districts</span>
-      <strong>{{ match_count|fmt_int }}</strong>
+    {{ heading('search', 'Search Websites') }}
+    <div class="action-row">
+      <a class="button-link" href="{{ url_for('history_page') }}">{{ icon('history') }} Search history</a>
+      <div class="metric-inline">
+        <span>Matching districts</span>
+        <strong>{{ match_count|fmt_int }}</strong>
+      </div>
     </div>
   </section>
 
@@ -21,7 +24,7 @@
             <div class="help-panel">
               <p>Use uppercase <code>AND</code>, <code>OR</code>, and <code>NOT</code>, quoted phrases, parentheses, and word wildcards. Example: <code>budget AND (audit OR counsel*) AND NOT draft</code>.</p>
               <p><code>*</code> matches any number of characters and <code>?</code> matches one character within a word. A plain multiword query such as <code>community schools</code> keeps the original exact-phrase behavior.</p>
-              <p>EdScanner adapts candidate retrieval to each district's saved provider, then verifies the complete expression locally so result meaning stays consistent.</p>
+              <p>EdScanner checks each candidate against the complete expression locally.</p>
               <p><a href="{{ url_for('help_topic_page', slug='search') }}">Advanced search guide and field definitions</a></p>
             </div>
           </details>
@@ -57,12 +60,13 @@
       </div>
       <div>
         <label for="max_districts">Max districts this run</label>
-        <input id="max_districts" name="max_districts" type="number" min="1" max="{{ max_total_districts_per_run }}" value="{{ max_districts }}">
+        <input id="max_districts" name="max_districts" type="number" min="1" max="{{ max_total_districts_per_run if is_admin else 3 }}" value="{{ max_districts }}">
       </div>
       <div>
         <label for="max_pages_per_district">Max pages per district</label>
-        <input id="max_pages_per_district" name="max_pages_per_district" type="number" min="1" max="500" value="{{ max_pages_per_district }}">
+        <input id="max_pages_per_district" name="max_pages_per_district" type="number" min="1" max="{{ 500 if is_admin else 5 }}" value="{{ max_pages_per_district }}">
       </div>
+      {% if is_admin %}
       <div>
         <label for="search_method">Search method</label>
         <select id="search_method" name="search_method">
@@ -117,9 +121,16 @@
         {% endif %}
       </div>
 
+      {% else %}
+      <input type="hidden" name="search_method" value="crawler">
+      <div class="search-estimate full">
+        The crawler checks public web pages and skips PDFs. Each search covers up to 3 districts and 5 pages per district.
+        Search HTML and text with up to 250 characters and one * wildcard. You can run one search at a time and start up to 6 per hour.
+      </div>
+      {% endif %}
       <div class="form-actions full">
         <button type="submit" class="secondary">Preview count</button>
-        <button type="submit" formaction="{{ url_for('run_search_route') }}" formmethod="post">Run search</button>
+        <button type="submit" formaction="{{ url_for('run_search_route') }}" formmethod="post" name="csrf_token" value="{{ csrf_token() }}">Run search</button>
       </div>
     </form>
   </section>
@@ -127,7 +138,7 @@
   <section class="content-section">
     <h2>Recent Runs</h2>
     {% if recent_runs %}
-      <table>
+      <div class="table-scroll" tabindex="0"><table>
         <thead>
           <tr>
             <th>Run</th>
@@ -152,7 +163,7 @@
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     {% else %}
       <p class="empty">No search runs yet.</p>
     {% endif %}

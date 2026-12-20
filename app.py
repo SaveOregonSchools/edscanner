@@ -5,15 +5,19 @@ import logging
 import os
 import queue
 import re
-import secrets
 import threading
 from collections import OrderedDict
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, Response, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_file, url_for
 from markupsafe import Markup, escape
+
+import access_policy
+import ed_auth
+import job_access as jobs
+from console_ui import contract_archive
 
 from common import (
     BRAVE_SEARCH_API_KEY_ENV,
@@ -90,6 +94,7 @@ from run_workers import (
     enqueue_search_run,
     profile_discovery_worker,
     register_search_resource_controller_factory,
+    reserve_workers,
     search_worker,
     start_profile_discovery_worker,
     start_search_worker,
@@ -103,11 +108,20 @@ from guided_search.worker import (
 )
 
 
+app = Flask(__name__)
+ed_auth.install_auth(app, access_policy.authorize, access_policy.provision)
+access_policy.validate_installation()
+if __name__ == "__main__" and ed_auth.protected_mode():
+    raise ed_auth.ConfigurationError("Run protected mode under the private Gunicorn socket.")
+if __name__ == "__main__" and (os.getenv("EDSCANNER_HOST") or "127.0.0.1").strip() not in {
+    "localhost", "127.0.0.1", "::1"
+}:
+    raise ed_auth.ConfigurationError("Standalone mode requires a loopback host.")
+_workers_enabled = os.getenv("EDSCANNER_DISABLE_WORKER", "").casefold() not in {"1", "true", "yes", "on"}
+_worker_lock = reserve_workers() if _workers_enabled else None
 configure_logging()
 init_db()
 
-app = Flask(__name__)
-app.config["SECRET_KEY"] = os.getenv("EDSCANNER_SECRET_KEY") or secrets.token_hex(32)
 app.register_blueprint(board_blueprint)
 app.register_blueprint(guided_search_blueprint)
 register_search_resource_controller_factory(resource_controller_for_search_run)
@@ -268,9 +282,10 @@ def contract_discovery_worker() -> None:
         try:
             with connect_db() as conn:
                 run = conn.execute("SELECT status FROM contract_discovery_runs WHERE id = ?", (run_id,)).fetchone()
-            if run is None or run["status"] not in {"queued", "running"}:
+            if run is None or run["status"] != "queued":
                 continue
-            execute_contract_discovery_run(run_id)
+            if jobs.check(jobs.CONTRACT, run_id):
+                execute_contract_discovery_run(run_id)
         except Exception:
             LOGGER.exception("Queued contract discovery run %s failed", run_id)
         finally:
@@ -301,7 +316,7 @@ def start_contract_discovery_worker() -> None:
         enqueue_contract_discovery_run(run_id)
 
 
-if os.getenv("EDSCANNER_DISABLE_WORKER", "").casefold() not in {"1", "true", "yes", "on"}:
+if _workers_enabled:
     start_search_worker()
     start_profile_discovery_worker()
     start_guided_search_worker()
@@ -312,7 +327,7 @@ if os.getenv("EDSCANNER_DISABLE_WORKER", "").casefold() not in {"1", "true", "ye
 @app.context_processor
 def inject_globals() -> dict[str, Any]:
     return {
-        "db_path": current_db_path(),
+        "db_path": None if jobs.ordinary() else current_db_path(),
         "max_total_districts_per_run": MAX_TOTAL_DISTRICTS_PER_RUN,
         "default_max_pages_per_district": MAX_PAGES_PER_DISTRICT,
         "year": datetime.now().year,
@@ -323,15 +338,7 @@ def inject_globals() -> dict[str, Any]:
 def index():
     stats = collect_db_stats()
     with connect_db() as conn:
-        recent_runs = conn.execute(
-            """
-            SELECT id, query_text, status, districts_matched, districts_searched,
-                   districts_failed, started_at, finished_at
-            FROM search_runs
-            ORDER BY id DESC
-            LIMIT 5
-            """
-        ).fetchall()
+        recent_runs = research_history(conn, "recent", 0, 5)
     return render_template("index.html", stats=stats, recent_runs=recent_runs)
 
 
@@ -348,6 +355,7 @@ def help_topic_page(slug: str):
     related_links = [
         {"href": url_for(endpoint), "label": label}
         for endpoint, label in topic.get("related", [])
+        if not jobs.ordinary() or endpoint in access_policy.USER_GET
     ]
     return render_template(
         "help_topic.html",
@@ -542,14 +550,8 @@ def contracts_page():
         return redirect(url_for("contract_discovery_run_detail", run_id=run_id))
 
     with connect_db() as conn:
-        recent_runs = conn.execute(
-            """
-            SELECT id, status, districts_planned, districts_processed, districts_failed,
-                   districts_skipped_recent, packages_found, documents_found,
-                   use_llm, archive_documents, started_at, finished_at
-            FROM contract_discovery_runs ORDER BY id DESC LIMIT 10
-            """
-        ).fetchall()
+        recent_runs = jobs.recent(conn, jobs.CONTRACT, 10) if not jobs.ordinary() else []
+        archive = contract_archive(conn, request.args)
         totals = conn.execute(
             """
             SELECT
@@ -562,8 +564,9 @@ def contracts_page():
             """
         ).fetchone()
         today = date.today().isoformat()
+        predicate, owner_args = jobs.scope(jobs.CONTRACT)
         district_scan_statuses = conn.execute(
-            """
+            f"""
             SELECT s.*, d.agency_name, d.state,
                    EXISTS (
                        SELECT 1 FROM district_contract_packages expired
@@ -588,13 +591,15 @@ def contracts_page():
                    ) AS next_expiration_date
             FROM district_contract_scan_status s
             JOIN districts d ON d.id = s.district_id
+            WHERE s.last_run_id IN (SELECT id FROM contract_discovery_runs WHERE {predicate})
             ORDER BY COALESCE(s.last_successful_scan_at, s.last_attempted_at) DESC
             LIMIT 30
             """,
-            (today, today, today),
+            (today, today, today, *owner_args),
         ).fetchall()
     return render_template(
         "contracts.html",
+        **archive,
         options=options,
         selected_states=states,
         selected_agency_types=agency_types,
@@ -610,8 +615,8 @@ def contracts_page():
         store_extracted_text=store_extracted_text,
         recheck_expired=recheck_expired,
         force_rescan=force_rescan,
-        contract_archive_dir=str(CONTRACT_ARCHIVE_DIR),
-        llm_configured=local_llm_is_configured(),
+        contract_archive_dir="" if jobs.ordinary() else str(CONTRACT_ARCHIVE_DIR),
+        llm_configured=not jobs.ordinary() and local_llm_is_configured(),
         recent_runs=recent_runs,
         totals=totals,
         district_scan_statuses=district_scan_statuses,
@@ -675,7 +680,9 @@ def _send_archived_contract_file(document_id: int, column: str, *, extracted_tex
     if archive_root not in path.parents or not path.is_file():
         abort(404)
     source_type = str(document["content_type"] or "").split(";", 1)[0].casefold()
-    force_download = not extracted_text and source_type in {"text/html", "application/xhtml+xml", "image/svg+xml"}
+    force_download = not extracted_text and (ed_auth.protected_mode() or source_type in {
+        "text/html", "application/xhtml+xml", "image/svg+xml"
+    })
     return send_file(
         path,
         mimetype=(
@@ -869,25 +876,21 @@ def search_page():
     max_districts = parse_optional_int(request.args.get("max_districts")) or MAX_TOTAL_DISTRICTS_PER_RUN
     max_pages_per_district = parse_optional_int(request.args.get("max_pages_per_district")) or MAX_PAGES_PER_DISTRICT
     max_workers = clamp_int(parse_optional_int(request.values.get("max_workers")), SEARCH_RUN_WORKERS, 1, 8)
-    brave_key_present = has_brave_search_api_key()
+    brave_key_present = not jobs.ordinary() and has_brave_search_api_key()
     default_method = "brave" if brave_key_present else "crawler"
     search_method = normalize_search_method(request.values.get("search_method") or default_method)
     api_results_per_district = clamp_int(parse_optional_int(request.values.get("api_results_per_district")), 10, 1, 20)
     follow_depth = clamp_int(parse_optional_int(request.values.get("follow_depth")), 0, 0, 2)
+    if jobs.ordinary():
+        search_method, max_workers, follow_depth = "crawler", 1, 0
+        max_districts = clamp_int(max_districts, 3, 1, 3)
+        max_pages_per_district = clamp_int(max_pages_per_district, 5, 1, 5)
     match_count = count_matching_districts(states, agency_types, min_enrollment, max_enrollment)
     district_profile_coverage = district_search_coverage(states, agency_types, min_enrollment, max_enrollment)
     estimated_api_calls = min(match_count, max_districts) if search_method in {"brave", "hybrid"} else 0
     estimated_brave_cost = estimated_api_calls * 0.005
     with connect_db() as conn:
-        recent_runs = conn.execute(
-            """
-            SELECT id, query_text, status, districts_matched, districts_searched,
-                   districts_failed, started_at, finished_at
-            FROM search_runs
-            ORDER BY id DESC
-            LIMIT 10
-            """
-        ).fetchall()
+        recent_runs = research_history(conn, "recent", 0, 10)
     return render_template(
         "search.html",
         options=options,
@@ -1020,7 +1023,7 @@ def search_profiles_page():
                    d.total_enrollment_excludes_ae, d.website_normalized,
                    p.profile_status, p.profile_type, p.provider_guess,
                    p.search_url_template, p.confidence, p.test_result_count,
-                   p.last_discovered_at, p.error_message
+                   p.last_discovered_at, {"NULL" if ed_auth.protected_mode() else "p.error_message"} AS error_message
             FROM districts d
             LEFT JOIN (
                 SELECT p1.*
@@ -1037,17 +1040,7 @@ def search_profiles_page():
             """,
             params,
         ).fetchall()
-        recent_profile_runs = conn.execute(
-            """
-            SELECT id, status, districts_matched, districts_planned,
-                   districts_processed, profiles_working, profiles_failed,
-                   profiles_manual_review, profiles_requires_javascript,
-                   max_workers, started_at, finished_at
-            FROM profile_discovery_runs
-            ORDER BY id DESC
-            LIMIT 10
-            """
-        ).fetchall()
+        recent_profile_runs = jobs.recent(conn, jobs.PROFILE, 10) if not jobs.ordinary() else []
 
     summary = {
         "total_searchable": int(total_searchable or 0),
@@ -1094,10 +1087,11 @@ def profile_discovery_run_detail(run_id: int):
         if run is None:
             abort(404)
         recent_profiles = conn.execute(
-            """
+            f"""
             SELECT d.agency_name, d.state, d.agency_type,
                    p.profile_status, p.provider_guess, p.confidence,
-                   p.test_result_count, p.search_url_template, p.error_message,
+                   p.test_result_count, p.search_url_template,
+                   {"i.error_message" if ed_auth.protected_mode() else "p.error_message"} AS error_message,
                    p.last_discovered_at
             FROM profile_discovery_run_items i
             JOIN districts d ON d.id = i.district_id
@@ -1108,7 +1102,7 @@ def profile_discovery_run_detail(run_id: int):
             """,
             (run_id,),
         ).fetchall()
-        if not recent_profiles:
+        if not recent_profiles and not ed_auth.protected_mode():
             # Legacy runs predate exact per-run profile attribution.
             recent_profiles = conn.execute(
                 """
@@ -1235,6 +1229,19 @@ def run_search_route():
     follow_depth = clamp_int(parse_optional_int(request.form.get("follow_depth")), 0, 0, 2)
     max_workers = clamp_int(parse_optional_int(request.form.get("max_workers")), SEARCH_RUN_WORKERS, 1, 8)
     debug_logging = request.form.get("debug_logging", "").casefold() in {"1", "true", "yes", "on"}
+    if jobs.ordinary():
+        if len(query_text) > 250 or query_text.count("*") > 1:
+            abort(400, "Use up to 250 characters and one * wildcard per research query.")
+        for field, maximum in (("max_districts", 3), ("max_pages_per_district", 5),
+                               ("max_workers", 1), ("follow_depth", 0)):
+            raw = request.form.get(field, str(maximum))
+            value = parse_optional_int(raw)
+            if value is None or not (int(maximum > 0) <= value <= maximum):
+                abort(403)
+        if request.form.get("search_method", "crawler") != "crawler" or debug_logging:
+            abort(403)
+        max_districts, max_pages_per_district = min(3, max_districts), min(5, max_pages_per_district)
+        max_workers, follow_depth = 1, 0
     if not query_text:
         flash("Search text is required.", "error")
         return redirect(url_for("search_page"))
@@ -1256,13 +1263,19 @@ def run_search_route():
                 search_method=search_method,
                 api_results_per_district=api_results_per_district,
                 follow_depth=follow_depth,
-                brave_api_key=get_local_setting(BRAVE_SEARCH_API_KEY_ENV),
+                brave_api_key="" if jobs.ordinary() else get_local_setting(BRAVE_SEARCH_API_KEY_ENV),
             ),
             status="queued",
         )
         enqueue_search_run(run_id)
-    except Exception as exc:
+    except jobs.QuotaExceeded as exc:
+        abort(429, str(exc))
+    except ValueError as exc:
         flash(str(exc), "error")
+        return redirect(url_for("search_page"))
+    except Exception:
+        LOGGER.exception("Could not create search run")
+        flash("Search unavailable. Try again later.", "error")
         return redirect(url_for("search_page"))
     return redirect(url_for("run_detail", run_id=run_id))
 
@@ -1397,6 +1410,65 @@ def export_run(run_id: int):
         mimetype="text/csv",
         headers={"Content-Disposition": f"attachment; filename=edscanner-search-run-{run_id}.csv"},
     )
+
+
+def preferences(conn):
+    if not g.identity:
+        return "local_preferences"
+    # mode=rw is essential. An accidentally removed workspace must never be recreated.
+    conn.execute("ATTACH DATABASE ? AS personal", (g.workspace.as_uri() + "?mode=rw",))
+    return "personal.preferences"
+
+
+def research_history(conn, view, offset, limit):
+    table = preferences(conn)
+    predicate, args = jobs.scope(jobs.SEARCH)
+    filters = {"recent": "COALESCE(p.archived,0)=0", "saved": "p.saved=1",
+               "archive": "p.archived=1", "all": "1"}
+    return conn.execute(f"""
+        SELECT r.*, p.saved, p.archived FROM search_runs r
+        LEFT JOIN {table} p ON r.id=p.run_id
+        WHERE {predicate} AND {filters[view]}
+        ORDER BY r.id DESC LIMIT ? OFFSET ?
+    """, (*args, limit, offset)).fetchall()
+
+
+@app.get("/history")
+def history_page():
+    view = request.args.get("view", "recent")
+    if view not in {"recent", "saved", "archive", "all"}:
+        abort(400)
+    page = clamp_int(request.args.get("page", type=int), 1, 1, 1000000)
+    with connect_db() as conn:
+        rows = research_history(conn, view, (page-1)*25, 26)
+    return render_template("history.html", view=view, rows=rows[:25], page=page, more=len(rows)>25)
+
+
+@app.post("/runs/<int:run_id>/history")
+def history_action(run_id):
+    action = request.form.get("action")
+    options = {"save": ("saved", 1), "unsave": ("saved", 0),
+               "archive": ("archived", 1), "restore": ("archived", 0)}
+    if action not in options:
+        abort(400)
+    column, value = options[action]
+    with connect_db() as conn:
+        if not jobs.owned(conn, jobs.SEARCH, run_id):
+            abort(404)
+        table = preferences(conn)
+        conn.execute(f"""INSERT INTO {table}(run_id,{column}) VALUES (?,?)
+                        ON CONFLICT(run_id) DO UPDATE SET {column}=excluded.{column}""", (run_id, value))
+    return redirect(url_for("history_page", view=request.form.get("view", "recent"),
+                            page=request.form.get("page", 1, type=int)))
+
+
+@app.template_filter("search_url")
+def search_url(row):
+    values = {k: row[k] for k in ("query_text", "min_enrollment", "max_enrollment", "max_districts",
+                                   "max_pages_per_district", "search_method", "max_workers",
+                                   "api_results_per_district", "follow_depth")}
+    return url_for("search_page", **values, states=json.loads(row["states_json"] or "[]"),
+                   agency_types=json.loads(row["agency_types_json"] or "[]"))
 
 
 if __name__ == "__main__":

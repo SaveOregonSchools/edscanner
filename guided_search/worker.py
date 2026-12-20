@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import logging
 import queue
 import threading
@@ -227,7 +229,10 @@ def guided_search_worker() -> None:
         with _PENDING_LOCK:
             _PENDING_SESSION_IDS.discard(session_id)
         try:
-            outcome = orchestrator.advance(session_id)
+            with jobs.guided_owner(session_id) as allowed:
+                if not allowed:
+                    continue
+                outcome = orchestrator.advance(session_id)
             if outcome.wake_after_seconds is not None:
                 enqueue_guided_search(session_id, delay_seconds=outcome.wake_after_seconds)
         except Exception:

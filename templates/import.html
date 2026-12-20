@@ -6,7 +6,7 @@
   <section class="page-heading">
     <div>
       <p class="eyebrow">District data</p>
-      <h2>Import Districts</h2>
+      {{ heading('data', 'Import Districts') }}
       <p class="status-note">Update the district directory that powers every district-based EdScanner module.</p>
     </div>
     <div class="metric-inline"><span>Loaded districts</span><strong>{{ stats.district_count|fmt_int }}</strong></div>
@@ -18,7 +18,7 @@
         <p class="module-kicker">Step 1</p>
         <h3 id="nces-guide-title">Download the current NCES district table</h3>
       </div>
-      <a class="button-link" href="{{ nces_table_url }}" target="_blank" rel="noopener">Open NCES ELSI</a>
+      <a class="button-link" href="{{ nces_table_url }}" target="_blank" rel="noopener noreferrer">Open NCES ELSI</a>
     </div>
     <ol class="instruction-steps">
       <li>Open the NCES ELSI Table Generator. In the <strong>Table ID</strong> box on the top bar, enter <code>658416</code>, then click <strong>Go</strong>.</li>
@@ -57,7 +57,7 @@
     {% endif %}
 
     {% if files %}
-      <div class="table-scroll">
+      <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Name</th><th>Size</th><th>Modified</th><th>Action</th></tr></thead>
           <tbody>
@@ -67,7 +67,7 @@
                 <td>{{ file.size|fmt_int }} bytes</td>
                 <td>{{ file.modified }}</td>
                 <td>
-                  <form method="post" action="{{ url_for('import_page') }}" class="inline-action">
+                  <form method="post" action="{{ url_for('import_page') }}" class="inline-action">{{ csrf_field() }}
                     <input type="hidden" name="source_file" value="{{ file.name }}">
                     <button type="submit">Import this file</button>
                   </form>
@@ -91,7 +91,7 @@
       <h3>Run the Import</h3>
       <p class="status-note">Choose a specific file, or let EdScanner use the newest supported file found above.</p>
     </div>
-    <form method="post" class="import-form">
+    <form method="post" class="import-form">{{ csrf_field() }}
       <div>
         <label for="source_file">Import source</label>
         <select id="source_file" name="source_file" {% if not files %}disabled{% endif %}>
@@ -115,14 +115,14 @@
         <div><span>States</span><strong>{{ summary.states_found|length }}</strong></div>
         <div><span>Agency types</span><strong>{{ summary.agency_types_found|length }}</strong></div>
       </div>
-      <table class="key-table">
+      <div class="table-scroll" tabindex="0"><table class="key-table">
         <tbody>
           <tr><th>Source</th><td><code>{{ summary.source_file }}</code></td></tr>
           <tr><th>Header row</th><td>{{ summary.header_row_number }}</td></tr>
           <tr><th>Website field</th><td>{{ summary.field_mapping.website }}</td></tr>
           <tr><th>Enrollment field</th><td>{{ summary.field_mapping.total_enrollment_excludes_ae }}</td></tr>
         </tbody>
-      </table>
+      </table></div>
     </section>
   {% endif %}
 

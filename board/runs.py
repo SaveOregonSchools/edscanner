@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import json
 import logging
 import threading
@@ -307,6 +309,7 @@ def create_board_discovery_run(
             ),
         )
         run_id = int(cursor.lastrowid)
+        jobs.record(conn, jobs.DISCOVERY, run_id)
         conn.executemany(
             "INSERT INTO board_discovery_run_items (run_id, district_id, status) VALUES (?, ?, 'queued')",
             [(run_id, int(district["id"])) for district in districts],
@@ -326,7 +329,7 @@ def _run_cancelled(table: str, run_id: int, db_path: Path | str | None) -> bool:
         raise ValueError("Unexpected run table")
     with connect_db(db_path) as conn:
         row = conn.execute(f"SELECT cancel_requested FROM {table} WHERE id = ?", (run_id,)).fetchone()
-    return row is None or bool(row["cancel_requested"])
+    return row is None or bool(row["cancel_requested"]) or not jobs.check(table, run_id)
 
 
 def _refresh_discovery_counts(run_id: int, db_path: Path | str | None) -> None:
@@ -384,6 +387,8 @@ def _execute_discovery_item(
     debug_logger: RunDebugLogger | None,
     db_path: Path | str | None,
 ) -> None:
+    if not jobs.check(jobs.DISCOVERY, run_id):
+        return
     item_started = time.monotonic()
     now = utc_now_iso()
     with connect_db(db_path) as conn:
@@ -980,6 +985,7 @@ def create_board_sync_run(
             ),
         )
         run_id = int(cursor.lastrowid)
+        jobs.record(conn, jobs.SYNC, run_id)
         conn.executemany(
             """
             INSERT INTO board_sync_run_items (run_id, district_id, board_source_id, status)
@@ -1458,6 +1464,8 @@ def _execute_sync_item(
     document_storage_root: Path | str,
     snapshot_storage_root: Path | str,
 ) -> None:
+    if not jobs.check(jobs.SYNC, run_id):
+        return
     item_id = int(item["item_id"])
     with connect_db(db_path) as conn:
         claimed = conn.execute(

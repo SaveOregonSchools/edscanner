@@ -216,8 +216,14 @@ def import_districts(source: Path | str | None = None, db_path: Path | str | Non
     states: set[str] = set()
     agency_types: set[str] = set()
 
+    from flask import abort, g, has_request_context
+    from ed_auth import is_active
+
+    identity = g.get("identity") if has_request_context() else None
     with connect_db(db_path) as conn:
         for source_row_number, row in enumerate(rows[header_index + 1 :], start=header_index + 2):
+            if identity and rows_read % 1000 == 0 and not is_active(identity):
+                abort(403)
             if not any(str(cell or "").strip() for cell in row):
                 continue
             rows_read += 1
@@ -316,6 +322,8 @@ def import_districts(source: Path | str | None = None, db_path: Path | str | Non
                     payload,
                 )
                 inserted += 1
+        if identity and not is_active(identity):
+            abort(403)
         conn.commit()
 
     summary = {

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import csv
 import email.utils
 import gzip
@@ -364,6 +366,7 @@ class SearchSettings:
     # Optional, thread-safe execution hook used by Guided Search. Manual searches
     # leave this unset and retain the existing fixed delay/worker behavior.
     resource_controller: Any | None = None
+    limited: bool = False
 
 
 class RunDebugLogger:
@@ -712,11 +715,12 @@ def make_session(settings: SearchSettings) -> requests.Session:
 
 
 def request_get(session: requests.Session, url: str, settings: SearchSettings, **kwargs) -> requests.Response:
+    jobs.checkpoint()
     _before_controlled_request(settings, url)
     try:
         response = session.get(url, verify=settings.verify_ssl, **kwargs)
     except SSLError as exc:
-        if not settings.verify_ssl:
+        if settings.limited or not settings.verify_ssl:
             _observe_controlled_error(settings, exc, url=url)
             raise
         LOGGER.info("SSL verification failed for %s; retrying without certificate verification", url)
@@ -809,6 +813,8 @@ def load_robots(session: requests.Session, base_url: str, settings: SearchSettin
     try:
         response = request_get(session, robots_url, settings, timeout=settings.request_timeout_seconds)
         if response.status_code >= 400:
+            if settings.limited and response.status_code not in (404, 410):
+                raise requests.RequestException("Could not verify robots policy.")
             return None, sitemaps
         lines = response.text.splitlines()
         parser.parse(lines)
@@ -819,6 +825,8 @@ def load_robots(session: requests.Session, base_url: str, settings: SearchSettin
                     sitemaps.append(sitemap)
         return parser, sitemaps
     except requests.RequestException as exc:
+        if settings.limited:
+            raise
         LOGGER.info("robots.txt fetch failed for %s: %s", base_url, exc)
         return None, sitemaps
 
@@ -1340,9 +1348,16 @@ def _search_district_crawler(
         debug_log(debug_logger, "district_skipped", district=district.get("agency_name"), reason="missing_website")
         return []
 
-    session = make_session(settings)
-    robots, robots_sitemaps = load_robots(session, base_url, settings)
-    queue = discover_seed_urls(session, base_url, settings, robots, robots_sitemaps)
+    if settings.limited:
+        from limited_crawl import ResearchSession
+        session = ResearchSession(cancel_requested)
+        session.headers["User-Agent"] = settings.user_agent
+        robots, _ = load_robots(session, base_url, settings)
+        queue = OrderedDict([(base_url, None)])
+    else:
+        session = make_session(settings)
+        robots, robots_sitemaps = load_robots(session, base_url, settings)
+        queue = discover_seed_urls(session, base_url, settings, robots, robots_sitemaps)
     crawl_base_url = base_url
     visited: set[str] = set()
     fetched_final_urls: set[str] = set()
@@ -1407,6 +1422,8 @@ def _search_district_crawler(
                 crawl_base_url = final_url
             content_type_header = response.headers.get("Content-Type", "").casefold()
             is_pdf = "application/pdf" in content_type_header or urlparse(final_url).path.casefold().endswith(".pdf")
+            if is_pdf and settings.limited:
+                continue
             if is_pdf:
                 content_type = "application/pdf"
                 title = filename_title(final_url)
@@ -2129,6 +2146,7 @@ def create_search_run(
             ),
         )
         run_id = int(cursor.lastrowid)
+        jobs.record(conn, jobs.SEARCH, run_id)
         _insert_search_run_items(conn, run_id, districts)
         conn.commit()
     return run_id
@@ -2140,7 +2158,7 @@ def is_cancel_requested(run_id: int, db_path: Path | str | None = None) -> bool:
             "SELECT cancel_requested FROM search_runs WHERE id = ?",
             (run_id,),
         ).fetchone()
-    return bool(row and row["cancel_requested"])
+    return bool(row and row["cancel_requested"]) or not jobs.check(jobs.SEARCH, run_id)
 
 
 def execute_search_run(
@@ -2220,7 +2238,9 @@ def execute_search_run(
 
     base_settings = settings or SearchSettings()
     active_controller = resource_controller or base_settings.resource_controller
+    limited = jobs.limited_run(run_id)
     run_settings = SearchSettings(
+        limited=limited,
         max_pages_per_district=max_pages,
         max_results_per_district=base_settings.max_results_per_district,
         request_timeout_seconds=base_settings.request_timeout_seconds,
@@ -2233,8 +2253,8 @@ def execute_search_run(
         max_html_size_bytes=base_settings.max_html_size_bytes,
         max_total_districts_per_run=max(cap, 1),
         user_agent=base_settings.user_agent,
-        verify_ssl=base_settings.verify_ssl,
-        respect_robots=base_settings.respect_robots,
+        verify_ssl=limited or base_settings.verify_ssl,
+        respect_robots=limited or base_settings.respect_robots,
         search_method=search_method,
         search_provider=search_provider,
         api_results_per_district=api_results_per_district,
@@ -2242,7 +2262,7 @@ def execute_search_run(
         browser_for_javascript=base_settings.browser_for_javascript
         or search_method in {"district_search_browser", "district_search_browser_hybrid"},
         browser_render_timeout_seconds=base_settings.browser_render_timeout_seconds,
-        brave_api_key=base_settings.brave_api_key or get_local_setting(BRAVE_SEARCH_API_KEY_ENV),
+        brave_api_key="" if limited else base_settings.brave_api_key or get_local_setting(BRAVE_SEARCH_API_KEY_ENV),
         brave_endpoint=base_settings.brave_endpoint,
         resource_controller=active_controller,
     )
@@ -2329,14 +2349,17 @@ def execute_search_run(
     )
 
     def search_one(district: dict[str, Any]) -> list[dict[str, Any]]:
-        return search_district(
-            district,
-            query_text,
-            run_settings,
-            cancel_requested=lambda: is_cancel_requested(run_id, db_path),
-            debug_logger=debug_logger,
-            db_path=db_path,
-        )
+        with jobs.district_work(jobs.SEARCH, run_id):
+            if is_cancel_requested(run_id, db_path):
+                return []
+            return search_district(
+                district,
+                query_text,
+                run_settings,
+                cancel_requested=lambda: is_cancel_requested(run_id, db_path),
+                debug_logger=debug_logger,
+                db_path=db_path,
+            )
 
     def claim_item(district_id: int) -> bool:
         with connect_db(db_path) as conn:
@@ -2633,6 +2656,7 @@ def run_search(
 
 def export_search_run_csv(run_id: int, db_path: Path | str | None = None) -> str:
     init_db(db_path)
+    from board.exports import safe_csv_cell
     output = io.StringIO(newline="")
     writer = csv.writer(output, lineterminator="\r\n")
     writer.writerow(
@@ -2666,7 +2690,7 @@ def export_search_run_csv(run_id: int, db_path: Path | str | None = None) -> str
             (run_id,),
         )
         for row in rows:
-            writer.writerow(
+            writer.writerow(map(safe_csv_cell,
                 [
                     run_id,
                     row["query_text"],
@@ -2684,5 +2708,5 @@ def export_search_run_csv(run_id: int, db_path: Path | str | None = None) -> str
                     row["score"],
                     row["snippet"],
                 ]
-            )
+            ))
     return output.getvalue()

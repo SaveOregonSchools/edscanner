@@ -5,8 +5,8 @@
 {% block content %}
   <section class="page-heading">
     <div>
-      <h2>Search Profiles</h2>
-      <p class="status-note">Discover how each district website's native search works before running profile-based searches.</p>
+      {{ heading('network', 'Search Profiles') }}
+      <p class="status-note">Check coverage and search capabilities for each district website.</p>
     </div>
     <div class="action-row">
       <a class="button-link" href="{{ url_for('help_topic_page', slug='search-profiles') }}">How profiles work</a>
@@ -92,78 +92,83 @@
         <label for="max_enrollment">Max enrollment</label>
         <input id="max_enrollment" name="max_enrollment" type="number" value="{{ max_enrollment or '' }}">
       </div>
-      <div>
-        <label for="max_districts">Max districts to discover</label>
-        <input id="max_districts" name="max_districts" type="number" min="1" max="{{ profile_discovery_max_districts }}" value="{{ max_districts }}">
-      </div>
-      <div>
-        <label for="max_workers">Discovery workers</label>
-        <input id="max_workers" name="max_workers" type="number" min="1" max="8" value="{{ max_workers }}">
-      </div>
-      <div>
-        <label for="test_query">Test query</label>
-        <input id="test_query" name="test_query" value="{{ test_query }}">
-      </div>
-      <div class="checkbox-field">
-        <input id="force" name="force" type="checkbox" value="1" {% if force %}checked{% endif %}>
-        <label for="force">Rediscover existing profiles</label>
-      </div>
+      {% if is_admin %}
+        <div>
+          <label for="max_districts">Max districts to discover</label>
+          <input id="max_districts" name="max_districts" type="number" min="1" max="{{ profile_discovery_max_districts }}" value="{{ max_districts }}">
+        </div>
+        <div>
+          <label for="max_workers">Discovery workers</label>
+          <input id="max_workers" name="max_workers" type="number" min="1" max="8" value="{{ max_workers }}">
+        </div>
+        <div>
+          <label for="test_query">Test query</label>
+          <input id="test_query" name="test_query" value="{{ test_query }}">
+        </div>
+        <div class="checkbox-field">
+          <input id="force" name="force" type="checkbox" value="1" {% if force %}checked{% endif %}>
+          <label for="force">Rediscover existing profiles</label>
+        </div>
+      {% endif %}
       <div class="form-actions full">
         <button type="submit" class="secondary">Apply filters</button>
-        <button type="submit" formaction="{{ url_for('search_profiles_page') }}" formmethod="post">Discover profiles</button>
+        {% if is_admin %}
+          <button type="submit" formaction="{{ url_for('search_profiles_page') }}" formmethod="post" name="csrf_token" value="{{ csrf_token() }}">Discover profiles</button>
+        {% endif %}
       </div>
     </form>
   </section>
 
-  <section class="content-section">
-    <h2>Recent Discovery Runs</h2>
-    {% if recent_profile_runs %}
-      <table>
-        <thead>
-          <tr>
-            <th>Run</th>
-            <th>Status</th>
-            <th>Matched</th>
-            <th>Planned</th>
-            <th>Processed</th>
-            <th>Workers</th>
-            <th>Working</th>
-            <th>Manual</th>
-            <th>Requires JS</th>
-            <th>Failed</th>
-            <th>Started</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for run in recent_profile_runs %}
+  {% if is_admin %}
+    <section class="content-section">
+      <h2>Recent Discovery Runs</h2>
+      {% if recent_profile_runs %}
+        <div class="table-scroll" tabindex="0"><table>
+          <thead>
             <tr>
-              <td><a href="{{ url_for('profile_discovery_run_detail', run_id=run.id) }}">#{{ run.id }}</a></td>
-              <td><span class="status {{ run.status }}">{{ run.status }}</span></td>
-              <td>{{ run.districts_matched|fmt_int }}</td>
-              <td>{{ run.districts_planned|fmt_int }}</td>
-              <td>{{ run.districts_processed|fmt_int }}</td>
-              <td>{{ run.max_workers|fmt_int }}</td>
-              <td>{{ run.profiles_working|fmt_int }}</td>
-              <td>{{ run.profiles_manual_review|fmt_int }}</td>
-              <td>{{ run.profiles_requires_javascript|fmt_int }}</td>
-              <td>{{ run.profiles_failed|fmt_int }}</td>
-              <td>{{ run.started_at|fmt_dt }}</td>
+              <th>Run</th>
+              <th>Status</th>
+              <th>Matched</th>
+              <th>Planned</th>
+              <th>Processed</th>
+              <th>Workers</th>
+              <th>Working</th>
+              <th>Manual</th>
+              <th>Requires JS</th>
+              <th>Failed</th>
+              <th>Started</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p class="empty">No profile discovery runs yet.</p>
-    {% endif %}
-  </section>
-
+          </thead>
+          <tbody>
+            {% for run in recent_profile_runs %}
+              <tr>
+                <td><a href="{{ url_for('profile_discovery_run_detail', run_id=run.id) }}">#{{ run.id }}</a></td>
+                <td><span class="status {{ run.status }}">{{ run.status }}</span></td>
+                <td>{{ run.districts_matched|fmt_int }}</td>
+                <td>{{ run.districts_planned|fmt_int }}</td>
+                <td>{{ run.districts_processed|fmt_int }}</td>
+                <td>{{ run.max_workers|fmt_int }}</td>
+                <td>{{ run.profiles_working|fmt_int }}</td>
+                <td>{{ run.profiles_manual_review|fmt_int }}</td>
+                <td>{{ run.profiles_requires_javascript|fmt_int }}</td>
+                <td>{{ run.profiles_failed|fmt_int }}</td>
+                <td>{{ run.started_at|fmt_dt }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% else %}
+        <p class="empty">No profile discovery runs yet.</p>
+      {% endif %}
+    </section>
+  {% endif %}
   <section class="content-section">
     <h2>District Profiles</h2>
     {% if summary.last_discovered_at %}
       <p class="status-note">Last discovery: {{ summary.last_discovered_at|fmt_dt }}</p>
     {% endif %}
     {% if rows %}
-      <table>
+      <div class="table-scroll" tabindex="0"><table>
         <thead>
           <tr>
             <th>District</th>
@@ -172,7 +177,7 @@
             <th>Provider</th>
             <th>Confidence</th>
             <th>Results</th>
-            <th>Search URL Template</th>
+            {% if is_admin %}<th>Search URL Template</th>{% endif %}
             <th>Last Discovery</th>
           </tr>
         </thead>
@@ -190,19 +195,19 @@
                 {% else %}
                   <span class="status">never tested</span>
                 {% endif %}
-                {% if row.error_message %}
+                {% if is_admin and row.error_message %}
                   <div class="status-note">{{ row.error_message }}</div>
                 {% endif %}
               </td>
               <td>{{ row.provider_guess or "" }}</td>
               <td>{{ "%.0f"|format(row.confidence or 0) }}</td>
               <td>{{ row.test_result_count or 0 }}</td>
-              <td class="snippet">{{ row.search_url_template or "" }}</td>
+              {% if is_admin %}<td class="snippet">{{ row.search_url_template or "" }}</td>{% endif %}
               <td>{{ row.last_discovered_at|fmt_dt }}</td>
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     {% else %}
       <p class="empty">No districts match these filters.</p>
     {% endif %}

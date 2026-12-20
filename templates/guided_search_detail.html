@@ -12,16 +12,16 @@
   <section class="page-heading">
     <div>
       <p class="eyebrow">Guided District Search</p>
-      <h2>Session #{{ session.id }}</h2>
+      {{ heading('ask', 'Session #' ~ (session.id)) }}
     </div>
     <div class="action-row">
       <a class="button-link" href="{{ url_for('guided_search.index') }}">New guided search</a>
       <a class="button-link" href="{{ url_for('guided_search.detail', session_id=session.id) }}">Refresh</a>
       {% if session.debug_log_path %}
-        <a class="button-link" href="{{ url_for('guided_search.debug_log', session_id=session.id) }}" target="_blank" rel="noopener">Debug log</a>
+        <a class="button-link" href="{{ url_for('guided_search.debug_log', session_id=session.id) }}" target="_blank" rel="noopener noreferrer">Debug log</a>
       {% endif %}
       {% if session.status not in ['completed', 'cancelled', 'failed'] and not session.cancel_requested %}
-        <form method="post" action="{{ url_for('guided_search.cancel', session_id=session.id) }}" class="inline-action">
+        <form method="post" action="{{ url_for('guided_search.cancel', session_id=session.id) }}" class="inline-action">{{ csrf_field() }}
           <button type="submit" class="danger">Cancel</button>
         </form>
       {% endif %}
@@ -59,7 +59,7 @@
   <section class="content-section">
     <h2>Research goal and scope</h2>
     <blockquote class="objective-quote">{{ session.original_objective }}</blockquote>
-    <table class="key-table">
+    <div class="table-scroll" tabindex="0"><table class="key-table">
       <tbody>
         <tr><th>States</th><td>{{ session.scope.states|join(', ') if session.scope.states else 'All imported states' }}</td></tr>
         <tr><th>Agency types</th><td>{{ session.scope.agency_types|join(', ') if session.scope.agency_types else 'All imported types' }}</td></tr>
@@ -68,14 +68,14 @@
         <tr><th>Local AI model</th><td>{{ session.ai_model or 'Configured Ollama model' }}</td></tr>
         <tr><th>Brave permission</th><td>{{ 'Allowed for this session' if session.brave_allowed else 'Not allowed' }}</td></tr>
       </tbody>
-    </table>
+    </table></div>
   </section>
 
   {% if session.status == 'needs_clarification' %}
     <section class="tool-surface clarification-panel">
       <h2>A few details would materially improve the plan</h2>
       <p class="field-note">Guided Search asks at most three questions per round and no more than two clarification rounds.</p>
-      <form method="post" action="{{ url_for('guided_search.clarify', session_id=session.id) }}" class="settings-form">
+      <form method="post" action="{{ url_for('guided_search.clarify', session_id=session.id) }}" class="settings-form">{{ csrf_field() }}
         {% for question in session.clarification_questions %}
           <div class="full">
             <label for="clarification_{{ loop.index }}">{{ question }}</label>
@@ -95,7 +95,7 @@
         {% if session.status == 'ready' %}<span class="status-note">Review this plan before searching begins.</span>{% endif %}
       </div>
       <p>{{ plan.short_explanation }}</p>
-      <table class="key-table">
+      <div class="table-scroll" tabindex="0"><table class="key-table">
         <tbody>
           <tr><th>Interpreted objective</th><td>{{ plan.objective }}</td></tr>
           <tr><th>Likely approach</th><td>{{ plan.preferred_search_method|replace('_', ' ') }}</td></tr>
@@ -107,7 +107,7 @@
             <tr><th>Estimated Brave use</th><td>The reviewed first-round plan would use up to {{ estimated_brave_calls|fmt_int }} calls (approximately ${{ '%.2f'|format(estimated_brave_cost) }}). If later validated rounds switch to Brave, the hard session ceiling is {{ estimated_brave_session_max_calls|fmt_int }} calls (approximately ${{ '%.2f'|format(estimated_brave_session_max_cost) }} at the displayed estimate).</td></tr>
           {% endif %}
         </tbody>
-      </table>
+      </table></div>
 
       {% if plan.search_concepts %}
         <h3>Search concepts</h3>
@@ -132,7 +132,7 @@
       </details>
 
       {% if session.status == 'ready' %}
-        <form method="post" action="{{ url_for('guided_search.start', session_id=session.id) }}" class="form-actions">
+        <form method="post" action="{{ url_for('guided_search.start', session_id=session.id) }}" class="form-actions">{{ csrf_field() }}
           <button type="submit">Start Guided Search</button>
         </form>
       {% endif %}
@@ -143,9 +143,9 @@
     <section class="tool-surface review-actions">
       <h2>Review actions</h2>
       <div class="action-row">
-        <form method="post" action="{{ url_for('guided_search.retry_ai', session_id=session.id) }}" class="inline-action"><button type="submit">Retry AI</button></form>
-        {% if can_continue_plan %}<form method="post" action="{{ url_for('guided_search.continue_plan', session_id=session.id) }}" class="inline-action"><button type="submit" class="secondary">Continue last validated plan</button></form>{% endif %}
-        {% if can_stop_and_summarize %}<form method="post" action="{{ url_for('guided_search.summarize', session_id=session.id) }}" class="inline-action"><button type="submit" class="secondary">Stop and summarize</button></form>{% endif %}
+        <form method="post" action="{{ url_for('guided_search.retry_ai', session_id=session.id) }}" class="inline-action">{{ csrf_field() }}<button type="submit">Retry AI</button></form>
+        {% if can_continue_plan %}<form method="post" action="{{ url_for('guided_search.continue_plan', session_id=session.id) }}" class="inline-action">{{ csrf_field() }}<button type="submit" class="secondary">Continue last validated plan</button></form>{% endif %}
+        {% if can_stop_and_summarize %}<form method="post" action="{{ url_for('guided_search.summarize', session_id=session.id) }}" class="inline-action">{{ csrf_field() }}<button type="submit" class="secondary">Stop and summarize</button></form>{% endif %}
         {% if plan and plan.queries %}
           <a class="button-link" href="{{ url_for('search_page', query_text=manual_prefill.query_text, states=session.scope.states, agency_types=session.scope.agency_types, min_enrollment=session.scope.min_enrollment, max_enrollment=session.scope.max_enrollment, max_districts=session.scope.max_districts, search_method=manual_prefill.search_method, max_pages_per_district=manual_prefill.max_pages_per_district, max_workers=manual_prefill.max_workers, api_results_per_district=manual_prefill.api_results_per_district, follow_depth=manual_prefill.follow_depth) }}">Open manual Search prefilled</a>
         {% endif %}
@@ -158,7 +158,7 @@
       <details>
         <summary>Manual review and override</summary>
         <p class="field-note">Add one validated EdScanner query to the next bounded round, or stop after completed child runs and request a summary.</p>
-        <form method="post" action="{{ url_for('guided_search.add_query', session_id=session.id) }}" class="settings-form">
+        <form method="post" action="{{ url_for('guided_search.add_query', session_id=session.id) }}" class="settings-form">{{ csrf_field() }}
           <div class="full"><label for="manual_query">Next query</label><input id="manual_query" name="query_text" maxlength="500" placeholder='"full-service community schools"' required></div>
           <div class="full"><label for="manual_purpose">Purpose</label><input id="manual_purpose" name="purpose" maxlength="500" placeholder="Explain why this query should run"></div>
           <div class="form-actions full"><button type="submit">Run another query</button></div>
@@ -170,7 +170,7 @@
   <section class="content-section">
     <h2>Underlying EdScanner runs</h2>
     {% if children %}
-      <div class="table-scroll">
+      <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Stage</th><th>Round</th><th>Purpose or query</th><th>Method</th><th>Run</th><th>Status</th><th>Progress</th><th>Failures</th><th>Results</th></tr></thead>
           <tbody>
@@ -211,13 +211,13 @@
   {% if evaluation %}
     <section class="content-section evaluation-checkpoint">
       <h2>Latest AI evaluation checkpoint</h2>
-      <table class="key-table"><tbody>
+      <div class="table-scroll" tabindex="0"><table class="key-table"><tbody>
         <tr><th>Assessment</th><td>{{ evaluation.assessment }}</td></tr>
         <tr><th>Confidence</th><td>{{ '%.0f%%'|format((evaluation.confidence or 0) * 100) }}</td></tr>
         <tr><th>Recommended action</th><td>{{ evaluation.recommended_action|replace('_', ' ') }}</td></tr>
         <tr><th>Why</th><td>{{ evaluation.short_reason }}</td></tr>
         <tr><th>New information gain</th><td>{{ '%.0f%%'|format((evaluation.new_information_gain or 0) * 100) }}</td></tr>
-      </tbody></table>
+      </tbody></table></div>
       <p class="field-note">The recommendation is advisory. EdScanner validates queries, methods, permissions, resource bounds, and remaining budgets before acting.</p>
     </section>
   {% endif %}
@@ -230,7 +230,7 @@
         {% for item in evidence %}
           <article class="evidence-card {% if item.likely_false_positive %}borderline{% endif %}">
             <div class="evidence-heading">
-              <h3><a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.title or item.url }}</a></h3>
+              <h3><a href="{{ public_link(item.url) }}" target="_blank" rel="noopener noreferrer">{{ item.title or item.url }}</a></h3>
               <span>{{ item.district_name }} · {{ item.state }}</span>
             </div>
             <p>{{ item.snippet }}</p>

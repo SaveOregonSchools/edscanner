@@ -1,0 +1,69 @@
+/* The account menu remains on the identity row when navigation wraps. */
+.masthead span.home-link { display: flex; align-items: center; margin-right: auto; }
+.masthead .app-mark { flex: none; }
+.user-menu { position: relative; flex: none; }
+.user-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.user-menu summary::-webkit-details-marker { display: none; }
+.user-menu summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 3px 0;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.user-menu[open] summary::after { transform: rotate(225deg); margin-block: 3px 0; }
+.user-role { max-width: 100px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.user-initial {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--primary-dark);
+  background: #dff2f6;
+}
+.user-menu .surface {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  right: 0;
+  width: min(240px, 100vw - 2 * var(--gutter));
+  padding: 6px;
+  font-size: 14px;
+  box-shadow: 0 10px 30px #182c4626;
+}
+.user-identity {
+  display: grid;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.user-menu :is(a, button) {
+  display: flex;
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.user-menu :is(a, button, summary):hover, .user-menu [aria-current], .user-menu[open] summary { background: var(--panel); }
+
+@media (max-width: 900px) {
+  .user-menu { margin-left: auto; }
+  .masthead .brand-link { margin-left: 0; }
+}
+@media (max-width: 450px) {
+  .masthead .home-link { flex: 1; min-width: 0; }
+}

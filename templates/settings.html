@@ -4,12 +4,12 @@
 
 {% block content %}
   <section class="page-heading">
-    <h2>Settings</h2>
+    {{ heading('match', 'Settings') }}
     <a class="button-link" href="{{ url_for('help_topic_page', slug='settings') }}">Settings guide</a>
   </section>
 
   <section class="tool-surface">
-    <form method="post" action="{{ url_for('settings_page') }}" class="settings-form">
+    <form method="post" action="{{ url_for('settings_page') }}" class="settings-form">{{ csrf_field() }}
       <div class="full">
         <label>Brave Search API key</label>
         <p class="field-note">
@@ -35,7 +35,7 @@
   </section>
 
   <section class="tool-surface">
-    <form method="post" action="{{ url_for('settings_page') }}" class="settings-form">
+    <form method="post" action="{{ url_for('settings_page') }}" class="settings-form">{{ csrf_field() }}
       <div class="full">
         <h2>Local AI Server</h2>
         <p class="field-note">
@@ -73,7 +73,7 @@
 
   <section class="content-section">
     <h2>Search Provider</h2>
-    <table class="key-table">
+    <div class="table-scroll" tabindex="0"><table class="key-table">
       <tbody>
         <tr>
           <th>Free fallback</th>
@@ -96,6 +96,6 @@
           <td>Requires Ollama for structured planning, evaluation, revision, and summarization. District retrieval remains in EdScanner's controlled workers, and manual search remains available without AI.</td>
         </tr>
       </tbody>
-    </table>
+    </table></div>
   </section>
 {% endblock %}

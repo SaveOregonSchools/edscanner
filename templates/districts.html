@@ -5,7 +5,7 @@
 {% block content %}
   <section class="page-heading">
     <div>
-      <h2>Districts</h2>
+      {{ heading('pin', 'Districts') }}
       <p class="status-note">Review the imported NCES directory and website coverage.</p>
     </div>
     <div class="action-row">
@@ -38,7 +38,7 @@
 
   <section class="content-section">
     {% if rows %}
-      <table>
+      <div class="table-scroll" tabindex="0"><table>
         <thead>
           <tr>
             <th>
@@ -98,7 +98,7 @@
               <td>{{ row.total_enrollment_excludes_ae|fmt_int }}</td>
               <td>
                 {% if row.website_normalized %}
-                  <a href="{{ row.website_normalized }}" target="_blank" rel="noopener">{{ row.website }}</a>
+                  <a href="{{ public_link(row.website_normalized) }}" target="_blank" rel="noopener noreferrer">{{ row.website }}</a>
                 {% else %}
                   {{ row.website }}
                 {% endif %}
@@ -107,7 +107,7 @@
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
       <div class="pagination">
         {% if page > 1 %}
           <a class="button-link" href="{{ url_for('districts_page', state=state, q=query, sort=sort, direction=direction, page=page-1) }}">Previous</a>

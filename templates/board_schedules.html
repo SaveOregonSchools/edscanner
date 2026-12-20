@@ -5,7 +5,7 @@
 {% block content %}
   <section class="page-heading">
     <div>
-      <h2>Board Monitoring Schedules</h2>
+      {{ heading('calendar', 'Board Monitoring Schedules') }}
       <p class="status-note">Automatically check selected board sources for new meetings, agenda changes, minutes, and documents.</p>
     </div>
     <a class="button-link primary" href="{{ url_for('boards.schedule_new') }}">Add schedule</a>
@@ -19,13 +19,13 @@
   </section>
 
   <section class="content-section">
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0">
       <table>
         <thead><tr><th>District / source</th><th>Schedule</th><th>Status</th><th>Next run (local)</th><th>Last run</th><th>Actions</th></tr></thead>
         <tbody>
           {% for row in schedules %}
             <tr>
-              <td><strong>{{ row.agency_name }}</strong><div class="status-note">{{ row.state }} · {{ row.platform }}</div><a href="{{ row.source_url }}" target="_blank" rel="noopener">Open source</a></td>
+              <td><strong>{{ row.agency_name }}</strong><div class="status-note">{{ row.state }} · {{ row.platform }}</div><a href="{{ public_link(row.source_url) }}" target="_blank" rel="noopener noreferrer">Open source</a></td>
               <td>{{ row.frequency_label }}<div class="status-note">{{ row.time_label }}</div></td>
               <td>
                 <span class="status {{ 'working' if row.enabled else 'pending' }}">{{ 'enabled' if row.enabled else 'paused' }}</span>
@@ -37,7 +37,7 @@
               </td>
               <td>
                 <a class="button-link" href="{{ url_for('boards.schedule_edit', schedule_id=row.id) }}">Edit</a>
-                <form method="post" action="{{ url_for('boards.schedule_toggle', schedule_id=row.id) }}" class="inline-action">
+                <form method="post" action="{{ url_for('boards.schedule_toggle', schedule_id=row.id) }}" class="inline-action">{{ csrf_field() }}
                   <input type="hidden" name="enabled" value="{{ 0 if row.enabled else 1 }}">
                   <button type="submit">{{ 'Pause' if row.enabled else 'Enable' }}</button>
                 </form>

@@ -5,7 +5,7 @@
 {% block content %}
   <section class="page-heading">
     <div>
-      <h2>{{ 'Edit' if schedule else 'Add' }} Board Monitoring Schedule</h2>
+      {{ heading('calendar', ('Edit' if schedule else 'Add') ~ ' Board Monitoring Schedule') }}
       <p class="status-note">Choose when EdScanner should check this board source for new and changed content.</p>
     </div>
     <a class="button-link" href="{{ url_for('boards.schedules') }}">Back to schedules</a>
@@ -13,7 +13,7 @@
   {% include "_board_nav.html" %}
 
   <section class="tool-surface">
-    <form method="post" class="search-form" id="schedule-form">
+    <form method="post" class="search-form" id="schedule-form">{{ csrf_field() }}
       {% if schedule %}
         <div class="full">
           <label>Board source</label>
@@ -67,17 +67,5 @@
     </form>
   </section>
 
-  <script>
-    (() => {
-      const frequency = document.getElementById("frequency");
-      const weekly = document.getElementById("weekly-options");
-      const monthly = document.getElementById("monthly-options");
-      const update = () => {
-        weekly.hidden = frequency.value !== "weekly";
-        monthly.hidden = frequency.value !== "monthly";
-      };
-      frequency.addEventListener("change", update);
-      update();
-    })();
-  </script>
+  <script defer src="{{ url_for('static', filename='board_schedule_form.js') }}"></script>
 {% endblock %}

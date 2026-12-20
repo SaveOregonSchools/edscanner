@@ -6,7 +6,7 @@
   <section class="page-heading">
     <div>
       <p class="eyebrow">AI-guided research workflow</p>
-      <h2>Guided District Search</h2>
+      {{ heading('ask', 'Guided District Search') }}
     </div>
     <a class="button-link" href="{{ url_for('help_topic_page', slug='guided-search') }}">Guided Search guide</a>
   </section>
@@ -20,7 +20,7 @@
   </section>
 
   <section class="tool-surface">
-    <form method="post" action="{{ url_for('guided_search.index') }}" class="guided-wizard" data-scope-url="{{ url_for('guided_search.scope_count') }}">
+    <form method="post" action="{{ url_for('guided_search.index') }}" class="guided-wizard" data-scope-url="{{ url_for('guided_search.scope_count') }}">{{ csrf_field() }}
       <ol class="wizard-progress" aria-label="Guided Search steps">
         <li class="active" data-progress-step="1">Goal</li>
         <li data-progress-step="2">Scope</li>
@@ -141,7 +141,7 @@
   {% if recent_sessions %}
     <section class="content-section">
       <h2>Recent Guided Searches</h2>
-      <div class="table-scroll">
+      <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Session</th><th>Goal</th><th>Status</th><th>Districts</th><th>Round</th><th>Started</th></tr></thead>
           <tbody>
@@ -161,56 +161,5 @@
     </section>
   {% endif %}
 
-  <script>
-    (() => {
-      const form = document.querySelector('.guided-wizard');
-      if (!form) return;
-      const steps = [...form.querySelectorAll('[data-wizard-step]')];
-      const progress = [...form.querySelectorAll('[data-progress-step]')];
-      let current = 0;
-      const show = (index, moveViewport = true) => {
-        current = Math.max(0, Math.min(index, steps.length - 1));
-        steps.forEach((step, i) => { step.hidden = i !== current; });
-        progress.forEach((item, i) => {
-          item.classList.toggle('active', i === current);
-          item.classList.toggle('complete', i < current);
-        });
-        if (moveViewport) {
-          steps[current].querySelector('textarea, select, input')?.focus({preventScroll: true});
-          steps[current].scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-      };
-      form.querySelectorAll('[data-wizard-next]').forEach((button) => button.addEventListener('click', () => {
-        const required = [...steps[current].querySelectorAll('[required]')];
-        if (required.some((field) => !field.reportValidity())) return;
-        show(current + 1);
-      }));
-      form.querySelectorAll('[data-wizard-back]').forEach((button) => button.addEventListener('click', () => show(current - 1)));
-
-      const refreshScope = async () => {
-        const matchingOutput = document.getElementById('guided-scope-matching-count');
-        const plannedOutput = document.getElementById('guided-scope-planned-count');
-        matchingOutput.textContent = '…';
-        plannedOutput.textContent = '…';
-        const params = new URLSearchParams();
-        [...form.querySelector('#guided_states').selectedOptions].forEach((option) => params.append('states', option.value));
-        [...form.querySelector('#guided_agency_types').selectedOptions].forEach((option) => params.append('agency_types', option.value));
-        ['min_enrollment', 'max_enrollment', 'max_districts'].forEach((name) => {
-          const value = form.elements[name]?.value;
-          if (value) params.set(name, value);
-        });
-        try {
-          const response = await fetch(`${form.dataset.scopeUrl}?${params.toString()}`, {headers: {'Accept': 'application/json'}});
-          const data = await response.json();
-          matchingOutput.textContent = response.ok ? Number(data.matching_count).toLocaleString() : 'Unavailable';
-          plannedOutput.textContent = response.ok ? Number(data.planned_count).toLocaleString() : 'Unavailable';
-        } catch (_error) {
-          matchingOutput.textContent = 'Unavailable';
-          plannedOutput.textContent = 'Unavailable';
-        }
-      };
-      document.getElementById('refresh-guided-scope')?.addEventListener('click', refreshScope);
-      show(0, false);
-    })();
-  </script>
+  <script defer src="{{ url_for('static', filename='guided_search.js') }}"></script>
 {% endblock %}

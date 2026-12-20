@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from job_access import check_guided_step
 from ai_matcher import get_ollama_endpoints, get_ollama_model, parse_ollama_endpoints
 from common import LLM_API_KEY_ENV, get_local_setting
 from search_engine import SEARCH_METHODS
@@ -347,6 +348,7 @@ class StructuredOllamaClient:
                 {"role": "user", "content": prompt.user_prompt},
             ]
             for attempt in (1, 2):
+                check_guided_step()
                 repair = attempt == 2
                 started = time.monotonic()
                 try:

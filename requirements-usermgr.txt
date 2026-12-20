@@ -1,0 +1,3 @@
+-r requirements.txt
+# UserMgr client is included directly. Do not fetch a second client.
+gunicorn==27.0.1 ; sys_platform == "linux"

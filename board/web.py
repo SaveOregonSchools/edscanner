@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import hmac
 import json
 import logging
@@ -109,7 +111,7 @@ def _manual_source_csrf_token() -> str:
 
 
 def _consume_manual_source_csrf_token() -> None:
-    submitted = request.form.get("csrf_token", "")
+    submitted = request.form.get("manual_csrf_token", "")
     expected = session.get(_MANUAL_SOURCE_CSRF_SESSION_KEY)
     if (
         not isinstance(expected, str)
@@ -245,6 +247,13 @@ def _export_url(endpoint: str) -> str:
 
 
 def _csv_download(artifact: BoardExport) -> Response:
+    if jobs.ordinary():
+        try:
+            return Response(artifact.path.read_bytes(), mimetype="text/csv", headers={
+                "Content-Disposition": f"attachment; filename={artifact.path.name}"
+            })
+        finally:
+            artifact.path.unlink(missing_ok=True)
     return send_file(
         artifact.path,
         mimetype="text/csv; charset=utf-8",
@@ -271,7 +280,7 @@ def _board_worker() -> None:
             table = "board_discovery_runs" if kind == "discovery" else "board_sync_runs"
             with connect_db() as conn:
                 row = conn.execute(f"SELECT status FROM {table} WHERE id = ?", (run_id,)).fetchone()
-            if row is None or row["status"] != "queued":
+            if row is None or row["status"] != "queued" or not jobs.check(table, run_id):
                 continue
             if kind == "discovery":
                 execute_board_discovery_run(run_id)
@@ -367,10 +376,8 @@ def overview() -> str:
             GROUP BY bs.platform ORDER BY districts DESC, bs.platform
             """
         ).fetchall()
-        discovery_runs = conn.execute(
-            "SELECT * FROM board_discovery_runs ORDER BY id DESC LIMIT 5"
-        ).fetchall()
-        sync_runs = conn.execute("SELECT * FROM board_sync_runs ORDER BY id DESC LIMIT 5").fetchall()
+        discovery_runs = jobs.recent(conn, "board_discovery_runs", 5)
+        sync_runs = jobs.recent(conn, "board_sync_runs", 5)
     return render_template(
         "board_overview.html",
         summary=summary,
@@ -568,7 +575,7 @@ def manual_source() -> str | Response | tuple[str, int]:
         submitted_url=submitted_url,
         submitted_platform=submitted_platform,
         validation_error=validation_error,
-        csrf_token=_manual_source_csrf_token(),
+        manual_csrf_token=_manual_source_csrf_token(),
     )
     return (response, 400) if validation_error else response
 
@@ -620,9 +627,7 @@ def discovery() -> str | Response:
         force=force,
     )
     with connect_db() as conn:
-        recent_runs = conn.execute(
-            "SELECT * FROM board_discovery_runs ORDER BY id DESC LIMIT 20"
-        ).fetchall()
+        recent_runs = jobs.recent(conn, "board_discovery_runs", 20)
     return render_template(
         "board_discovery.html",
         matching_count=matching_count,
@@ -717,7 +722,7 @@ def sync() -> str | Response:
         last_sync_before=last_sync_before,
     )
     with connect_db() as conn:
-        recent_runs = conn.execute("SELECT * FROM board_sync_runs ORDER BY id DESC LIMIT 20").fetchall()
+        recent_runs = jobs.recent(conn, "board_sync_runs", 20)
     return render_template(
         "board_sync.html",
         preview=preview,
@@ -1350,10 +1355,8 @@ def export_search() -> Response:
 @bp.route("/runs")
 def runs() -> str:
     with connect_db() as conn:
-        discovery_runs = conn.execute(
-            "SELECT * FROM board_discovery_runs ORDER BY id DESC LIMIT 100"
-        ).fetchall()
-        sync_runs = conn.execute("SELECT * FROM board_sync_runs ORDER BY id DESC LIMIT 100").fetchall()
+        discovery_runs = jobs.recent(conn, "board_discovery_runs", 100)
+        sync_runs = jobs.recent(conn, "board_sync_runs", 100)
     return render_template(
         "board_runs.html",
         discovery_runs=discovery_runs,

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import job_access as jobs
+
 import csv
 import hashlib
 import heapq
@@ -950,6 +952,7 @@ def create_contract_discovery_run(
             ),
         )
         run_id = int(cursor.lastrowid)
+        jobs.record(conn, jobs.CONTRACT, run_id)
         conn.commit()
     return run_id
 
@@ -1069,7 +1072,7 @@ def list_contract_districts(
 def _cancel_requested(run_id: int, db_path: Path | str | None) -> bool:
     with connect_db(db_path) as conn:
         row = conn.execute("SELECT cancel_requested FROM contract_discovery_runs WHERE id = ?", (run_id,)).fetchone()
-    return bool(row and row["cancel_requested"])
+    return bool(row and row["cancel_requested"]) or not jobs.check(jobs.CONTRACT, run_id)
 
 
 def _record_contract_scan_result(
@@ -1120,6 +1123,8 @@ def _record_contract_scan_result(
                 """,
                 (district_id, run_id, now, str(error or "Unknown scan failure")[:2000], now),
             )
+        conn.execute("UPDATE contract_run_items SET status=? WHERE run_id=? AND district_id=?",
+                     ("completed" if success else "failed", run_id, district_id))
         conn.commit()
 
 
@@ -1211,6 +1216,8 @@ def execute_contract_discovery_run(
         run = conn.execute("SELECT * FROM contract_discovery_runs WHERE id = ?", (run_id,)).fetchone()
     if run is None:
         raise ValueError(f"Contract discovery run not found: {run_id}")
+    if run["status"] != "queued":
+        return
     states = json.loads(run["states_json"] or "[]")
     agency_types = json.loads(run["agency_types_json"] or "[]")
     districts, matched, skipped_recent = select_contract_districts(
@@ -1256,17 +1263,58 @@ def execute_contract_discovery_run(
 
     try:
         with connect_db(db_path) as conn:
-            conn.execute("DELETE FROM district_contract_packages WHERE discovery_run_id = ?", (run_id,))
-            conn.execute(
-                """
+            # Select once at first dispatch. On recovery retain the exact cohort,
+            # including already scanned districts that would now be skipped.
+            conn.execute("BEGIN IMMEDIATE")
+            current = conn.execute("SELECT status,cancel_requested FROM contract_discovery_runs WHERE id=?",
+                                   (run_id,)).fetchone()
+            if current["status"] != "queued" or current["cancel_requested"]:
+                return
+            if not conn.execute("SELECT 1 FROM contract_run_items WHERE run_id=?", (run_id,)).fetchone():
+                # Pre-ledger standalone interruptions may already have completed work.
+                previous = [r[0] for r in conn.execute("""
+                    SELECT district_id FROM district_contract_scan_status WHERE last_run_id=?
+                    UNION SELECT district_id FROM district_contract_packages WHERE discovery_run_id=?
+                """, (run_id, run_id))]
+                cohort = list(dict.fromkeys(previous + [d["id"] for d in districts]))
+                cohort = cohort[:max(len(previous), int(run["max_districts"]))]
+                conn.executemany("INSERT INTO contract_run_items(run_id,district_id,ordinal) VALUES (?,?,?)",
+                                 [(run_id, district, i) for i, district in enumerate(cohort)])
+                conn.execute("""UPDATE contract_run_items SET status='failed' WHERE run_id=?
+                                AND district_id IN (SELECT district_id FROM district_contract_scan_status
+                                WHERE last_run_id=? AND last_status='failed')""", (run_id, run_id))
+                conn.execute("""UPDATE contract_run_items SET status='completed' WHERE run_id=?
+                                AND district_id IN (SELECT district_id FROM district_contract_scan_status
+                                WHERE last_run_id=? AND last_status='success')""", (run_id, run_id))
+            else:
+                matched, skipped_recent = run["districts_matched"], run["districts_skipped_recent"]
+            # A crash between the package transaction and the scan status update
+            # must not cause a second acquisition or discard reviewed packages.
+            conn.execute("""UPDATE contract_run_items SET status='completed' WHERE run_id=?
+                            AND district_id IN (SELECT district_id FROM district_contract_packages
+                            WHERE discovery_run_id=?)""", (run_id, run_id))
+            districts = [dict(r) for r in conn.execute("""
+                SELECT d.* FROM contract_run_items i JOIN districts d ON d.id=i.district_id
+                WHERE run_id=? AND status='queued' ORDER BY ordinal
+            """, (run_id,))]
+            processed, failed = conn.execute("""
+                SELECT count(*),coalesce(sum(status='failed'),0) FROM contract_run_items
+                WHERE run_id=? AND status!='queued'
+            """, (run_id,)).fetchone()
+            package_count = conn.execute("SELECT count(*) FROM district_contract_packages WHERE discovery_run_id=?",
+                                         (run_id,)).fetchone()[0]
+            document_count = conn.execute("SELECT count(*) FROM district_contract_documents WHERE discovery_run_id=?",
+                                          (run_id,)).fetchone()[0]
+            conn.execute("""
                 UPDATE contract_discovery_runs
-                SET status = 'running', districts_planned = ?, districts_processed = 0,
-                    districts_failed = 0, packages_found = 0, documents_found = 0,
+                SET status = 'running', districts_planned = ?, districts_processed = ?,
+                    districts_failed = ?, packages_found = ?, documents_found = ?,
                     districts_matched = ?, districts_skipped_recent = ?,
                     debug_log_path = ?, finished_at = NULL, error_message = NULL
                 WHERE id = ?
                 """,
-                (len(districts), matched, skipped_recent, str(debug_path), run_id),
+                (processed + len(districts), processed, failed, package_count, document_count,
+                 matched, skipped_recent, str(debug_path), run_id),
             )
             conn.commit()
         with ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="ContractDiscovery") as executor:
